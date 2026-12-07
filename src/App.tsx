@@ -20,9 +20,10 @@ import { type ActiveTab, SidebarLayout } from './components/SidebarLayout';
 import { UsersView } from './components/UsersView';
 import { maintenanceApi } from './lib/api';
 import { playAlarm5Seconds, playSingleLoudBeep, stopAlarm, unlockAudio } from './lib/audio';
-import { isOrderLate } from './lib/dateUtils';
+import { formatBlocoLabel, isOrderExecuting, isOrderLate } from './lib/dateUtils';
 import type {
   AdminUserRecord,
+  AppNotification,
   AuthUser,
   CreateOrderPayload,
   CreateUserPayload,
@@ -34,17 +35,97 @@ import type {
   ToastMessage,
 } from './types';
 
-const SESSION_KEY = 'manutencao_os_user';
+const SESSION_KEY = 'manutencao_os_session';
 const THEME_KEY = 'manutencao_os_theme';
 const MUTE_KEY = 'manutencao_os_muted';
+const NOTIFS_PREFIX = 'manutencao_os_notifs_';
 const POLL_INTERVAL_MS = 5000;
+const SESSION_LOGOUT_HOUR = 18;
+const MAX_NOTIFICATIONS = 40;
 
-function readInitialUser(): AuthUser | null {
+interface StoredSession {
+  user: AuthUser;
+  expiresAt: number;
+}
+
+function computeNext18hTimestamp(now = new Date()): number {
+  const target = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+    SESSION_LOGOUT_HOUR,
+    0,
+    0,
+    0,
+  );
+  // Se o login ocorrer a partir das 18:00, expira às 18:00 do dia seguinte
+  if (now.getTime() >= target.getTime()) {
+    target.setDate(target.getDate() + 1);
+  }
+  return target.getTime();
+}
+
+function saveSession(user: AuthUser, existingExpiresAt?: number): StoredSession {
+  const session: StoredSession = {
+    user,
+    expiresAt: existingExpiresAt ?? computeNext18hTimestamp(),
+  };
   try {
-    const raw = sessionStorage.getItem(SESSION_KEY);
-    return raw ? (JSON.parse(raw) as AuthUser) : null;
+    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
   } catch {
-    return null;
+    // ignore storage errors
+  }
+  return session;
+}
+
+function clearSession(): void {
+  try {
+    localStorage.removeItem(SESSION_KEY);
+    sessionStorage.removeItem('manutencao_os_user');
+  } catch {
+    // ignore
+  }
+}
+
+function readInitialSession(): { session: StoredSession | null; expired: boolean } {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    if (!raw) return { session: null, expired: false };
+    const parsed = JSON.parse(raw) as StoredSession;
+    if (!parsed?.user || typeof parsed.expiresAt !== 'number') {
+      clearSession();
+      return { session: null, expired: false };
+    }
+    if (Date.now() >= parsed.expiresAt) {
+      clearSession();
+      return { session: null, expired: true };
+    }
+    return { session: parsed, expired: false };
+  } catch {
+    clearSession();
+    return { session: null, expired: false };
+  }
+}
+
+function readUserNotifications(userId: number | string): AppNotification[] {
+  try {
+    const raw = localStorage.getItem(`${NOTIFS_PREFIX}${userId}`);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as AppNotification[]).slice(0, MAX_NOTIFICATIONS) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveUserNotifications(userId: number | string, items: AppNotification[]): void {
+  try {
+    localStorage.setItem(
+      `${NOTIFS_PREFIX}${userId}`,
+      JSON.stringify(items.slice(0, MAX_NOTIFICATIONS)),
+    );
+  } catch {
+    // ignore
   }
 }
 
@@ -73,8 +154,17 @@ function formatClockNow(): string {
   return `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
 }
 
+function formatShortTimeNow(): string {
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+}
+
 export default function App() {
-  const [user, setUser] = useState<AuthUser | null>(readInitialUser);
+  const initial = useMemo(() => readInitialSession(), []);
+  const [session, setSession] = useState<StoredSession | null>(initial.session);
+  const user = session?.user ?? null;
+
   const [darkMode, setDarkMode] = useState<boolean>(readInitialDarkMode);
   const [soundMuted, setSoundMuted] = useState<boolean>(readInitialMuted);
   const [activeTab, setActiveTab] = useState<ActiveTab>('orders');
@@ -91,6 +181,11 @@ export default function App() {
   const [responsaveis, setResponsaveis] = useState<Responsavel[]>([]);
   const [users, setUsers] = useState<AdminUserRecord[]>([]);
   const [usersLoading, setUsersLoading] = useState(false);
+
+  // Notificações do sininho
+  const [notifications, setNotifications] = useState<AppNotification[]>(() =>
+    initial.session ? readUserNotifications(initial.session.user.id) : [],
+  );
 
   // Modais
   const [formModal, setFormModal] = useState<{
@@ -111,10 +206,11 @@ export default function App() {
   // Toasts
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
-  // Refs para detecção de novas ordens / baixas sem re-renderizar timers
+  // Refs para detecção de novas ordens / execuções / baixas sem re-renderizar timers
   const knownOpenIdsRef = useRef<Set<string>>(new Set());
   const knownStatusesRef = useRef<Record<string, string>>({});
   const initializedRef = useRef(false);
+  const startingSetRef = useRef<Set<string>>(new Set());
   const soundMutedRef = useRef(soundMuted);
   soundMutedRef.current = soundMuted;
 
@@ -129,6 +225,79 @@ export default function App() {
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
+
+  const appendNotifications = useCallback(
+    (userId: number | string, incoming: Omit<AppNotification, 'id' | 'timestamp' | 'read'>[]) => {
+      if (incoming.length === 0) return;
+      const stamp = formatShortTimeNow();
+      setNotifications((prev) => {
+        const nextItems: AppNotification[] = incoming.map((item) => ({
+          ...item,
+          id: `${Date.now()}-${item.kind}-${item.numeroOS}-${Math.random().toString(36).slice(2, 6)}`,
+          timestamp: stamp,
+          read: false,
+        }));
+        const merged = [...nextItems, ...prev].slice(0, MAX_NOTIFICATIONS);
+        saveUserNotifications(userId, merged);
+        return merged;
+      });
+    },
+    [],
+  );
+
+  // Avisa caso a sessão anterior tenha expirado às 18:00
+  useEffect(() => {
+    if (initial.expired) {
+      pushToast('Sessão encerrada automaticamente após as 18:00.', 'info');
+    }
+  }, [initial.expired, pushToast]);
+
+  // Logout (manual ou automático às 18:00)
+  const performLogout = useCallback(
+    (reason?: string) => {
+      stopAlarm();
+      clearSession();
+      setSession(null);
+      setOrders([]);
+      setUsers([]);
+      setResponsaveis([]);
+      setNotifications([]);
+      setAlertQueue([]);
+      setDetailOrder(null);
+      setEditUserTarget(null);
+      setDeleteUserTarget(null);
+      knownOpenIdsRef.current.clear();
+      knownStatusesRef.current = {};
+      initializedRef.current = false;
+      startingSetRef.current.clear();
+      if (reason) pushToast(reason, 'info');
+    },
+    [pushToast],
+  );
+
+  // Monitora expiração automática às 18:00
+  useEffect(() => {
+    if (!session) return;
+    const checkExpiry = () => {
+      if (Date.now() >= session.expiresAt) {
+        performLogout('Sessão encerrada automaticamente às 18:00.');
+      }
+    };
+
+    const msLeft = Math.max(0, session.expiresAt - Date.now());
+    const exactTimer = setTimeout(checkExpiry, msLeft + 500);
+    const interval = setInterval(checkExpiry, 30000);
+    const onVisible = () => {
+      if (!document.hidden) checkExpiry();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+
+    return () => {
+      clearTimeout(exactTimer);
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [session, performLogout]);
 
   // Sincroniza classe .dark no <html>
   useEffect(() => {
@@ -219,6 +388,7 @@ export default function App() {
           initializedRef.current = true;
         } else {
           const incomingAlerts: OrderAlertItem[] = [];
+          const incomingNotifs: Omit<AppNotification, 'id' | 'timestamp' | 'read'>[] = [];
 
           if (user.perfil === 'Responsavel') {
             const novas = list.filter(
@@ -227,14 +397,59 @@ export default function App() {
             for (const o of novas) {
               knownOpenIdsRef.current.add(o.numeroOS);
               incomingAlerts.push({ kind: 'new', order: o });
+              incomingNotifs.push({
+                kind: 'new',
+                numeroOS: o.numeroOS,
+                bloco: o.bloco,
+                apartamento: o.apartamento,
+                title: 'Nova OS recebida',
+                message: `${o.tipoServico} — ${o.solicitante} (${formatBlocoLabel(o.bloco)})`,
+              });
             }
           }
 
           for (const o of list) {
             const prev = knownStatusesRef.current[o.numeroOS];
+            const curr = String(o.status || '').trim();
+
             if (!prev && user.perfil !== 'Responsavel') {
-              pushToast(`Nova ordem registrada: ${o.numeroOS} (${o.bloco})`, 'info');
-            } else if (prev === 'Em Aberto' && o.status === 'Executado') {
+              incomingNotifs.push({
+                kind: 'new',
+                numeroOS: o.numeroOS,
+                bloco: o.bloco,
+                apartamento: o.apartamento,
+                title: 'Nova OS gerada',
+                message: `${o.tipoServico} atribuída a ${o.nomeResponsavel}`,
+              });
+              pushToast(`Nova ordem registrada: ${o.numeroOS} (${formatBlocoLabel(o.bloco)})`, 'info');
+            } else if (prev === 'Em Aberto' && curr === 'Executando Serviço') {
+              incomingNotifs.push({
+                kind: 'started',
+                numeroOS: o.numeroOS,
+                bloco: o.bloco,
+                apartamento: o.apartamento,
+                title: 'Executando Serviço',
+                message: `${o.nomeResponsavel} abriu a OS e iniciou a execução.`,
+              });
+              if (user.perfil === 'Portaria' || user.perfil === 'Administrador') {
+                incomingAlerts.push({ kind: 'started', order: o });
+              }
+              pushToast(
+                `${o.nomeResponsavel} está executando o serviço da ${o.numeroOS}!`,
+                'info',
+              );
+            } else if (
+              (prev === 'Em Aberto' || prev === 'Executando Serviço') &&
+              curr === 'Executado'
+            ) {
+              incomingNotifs.push({
+                kind: 'completed',
+                numeroOS: o.numeroOS,
+                bloco: o.bloco,
+                apartamento: o.apartamento,
+                title: 'Serviço concluído',
+                message: `Baixa registrada por ${o.nomeResponsavel}.`,
+              });
               if (user.perfil === 'Portaria' || user.perfil === 'Administrador') {
                 incomingAlerts.push({ kind: 'completed', order: o });
               }
@@ -243,7 +458,12 @@ export default function App() {
                 'success',
               );
             }
-            knownStatusesRef.current[o.numeroOS] = o.status;
+
+            knownStatusesRef.current[o.numeroOS] = curr;
+          }
+
+          if (incomingNotifs.length > 0) {
+            appendNotifications(user.id, incomingNotifs);
           }
 
           if (incomingAlerts.length > 0) {
@@ -261,6 +481,11 @@ export default function App() {
         }
 
         setOrders(list);
+        setDetailOrder((prevDetail) => {
+          if (!prevDetail) return null;
+          const updated = list.find((x) => x.numeroOS === prevDetail.numeroOS);
+          return updated ?? prevDetail;
+        });
         setOrdersError('');
         setLastUpdated(formatClockNow());
       } catch (err) {
@@ -274,7 +499,7 @@ export default function App() {
         setOrdersRefreshing(false);
       }
     },
-    [user, blocoFilter, pushToast],
+    [user, blocoFilter, pushToast, appendNotifications],
   );
 
   // Inicialização ao entrar e polling de 5 segundos
@@ -318,37 +543,14 @@ export default function App() {
       if (!res.success || !res.user) {
         return res.message || 'Usuário ou senha inválidos.';
       }
-      setUser(res.user);
+      const saved = saveSession(res.user);
+      setSession(saved);
+      setNotifications(readUserNotifications(res.user.id));
       setActiveTab('orders');
       setBlocoFilter('Todos');
-      try {
-        sessionStorage.setItem(SESSION_KEY, JSON.stringify(res.user));
-      } catch {
-        // ignore
-      }
       return null;
     } catch (err) {
       return err instanceof Error ? err.message : 'Erro ao conectar com o servidor.';
-    }
-  }
-
-  function handleLogout() {
-    stopAlarm();
-    setUser(null);
-    setOrders([]);
-    setUsers([]);
-    setResponsaveis([]);
-    setAlertQueue([]);
-    setDetailOrder(null);
-    setEditUserTarget(null);
-    setDeleteUserTarget(null);
-    knownOpenIdsRef.current.clear();
-    knownStatusesRef.current = {};
-    initializedRef.current = false;
-    try {
-      sessionStorage.removeItem(SESSION_KEY);
-    } catch {
-      // ignore
     }
   }
 
@@ -360,6 +562,16 @@ export default function App() {
       pushToast(res.message || 'Ordem registrada com sucesso!', 'success');
       if (res.numeroOS) {
         knownStatusesRef.current[res.numeroOS] = 'Em Aberto';
+        appendNotifications(user.id, [
+          {
+            kind: 'new',
+            numeroOS: res.numeroOS,
+            bloco: payload.bloco,
+            apartamento: payload.apartamento,
+            title: 'OS gerada',
+            message: `${payload.tipoServico} enviada para ${payload.nomeResponsavel}`,
+          },
+        ]);
       }
       await loadOrders({ silent: true });
     }
@@ -375,6 +587,76 @@ export default function App() {
     }
     return res;
   }
+
+  const handleStartOrder = useCallback(
+    async (order: ServiceOrder) => {
+      if (!user) return;
+      if (order.status === 'Executado' || isOrderExecuting(order)) return;
+      if (startingSetRef.current.has(order.numeroOS)) return;
+
+      startingSetRef.current.add(order.numeroOS);
+      const prevStatus = order.status;
+      knownStatusesRef.current[order.numeroOS] = 'Executando Serviço';
+
+      // Atualização otimista imediata na lista e no modal aberto
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.numeroOS === order.numeroOS ? { ...o, status: 'Executando Serviço' } : o,
+        ),
+      );
+      setDetailOrder((prev) =>
+        prev && prev.numeroOS === order.numeroOS
+          ? { ...prev, status: 'Executando Serviço' }
+          : prev,
+      );
+
+      try {
+        const res = await maintenanceApi.startOrder(order.numeroOS, user);
+        if (res.success) {
+          if (!res.alreadyStarted) {
+            pushToast(
+              `${order.numeroOS} marcada como "Executando Serviço". Bloco e administração notificados.`,
+              'info',
+            );
+          }
+          await loadOrders({ silent: true });
+        } else {
+          // Reverte se a API rejeitou
+          knownStatusesRef.current[order.numeroOS] = prevStatus;
+          setOrders((prev) =>
+            prev.map((o) => (o.numeroOS === order.numeroOS ? { ...o, status: prevStatus } : o)),
+          );
+          setDetailOrder((prev) =>
+            prev && prev.numeroOS === order.numeroOS ? { ...prev, status: prevStatus } : prev,
+          );
+          pushToast(res.message || 'Não foi possível iniciar o serviço.', 'error');
+        }
+      } catch (err) {
+        knownStatusesRef.current[order.numeroOS] = prevStatus;
+        setOrders((prev) =>
+          prev.map((o) => (o.numeroOS === order.numeroOS ? { ...o, status: prevStatus } : o)),
+        );
+        setDetailOrder((prev) =>
+          prev && prev.numeroOS === order.numeroOS ? { ...prev, status: prevStatus } : prev,
+        );
+        pushToast(err instanceof Error ? err.message : 'Erro ao iniciar serviço.', 'error');
+      } finally {
+        startingSetRef.current.delete(order.numeroOS);
+      }
+    },
+    [user, pushToast, loadOrders],
+  );
+
+  // Quando o Responsável (ex.: encanador) abre uma OS Em Aberto, inicia automaticamente para "Executando Serviço"
+  const handleViewOrder = useCallback(
+    (order: ServiceOrder) => {
+      setDetailOrder(order);
+      if (user?.perfil === 'Responsavel' && order.status === 'Em Aberto') {
+        void handleStartOrder(order);
+      }
+    },
+    [user, handleStartOrder],
+  );
 
   async function handleConfirmComplete() {
     if (!user || !confirmComplete) return;
@@ -421,6 +703,38 @@ export default function App() {
     }
   }
 
+  // Handlers de notificações do sininho
+  function handleSelectNotification(notif: AppNotification) {
+    if (!user) return;
+    setNotifications((prev) => {
+      const updated = prev.map((n) => (n.id === notif.id ? { ...n, read: true } : n));
+      saveUserNotifications(user.id, updated);
+      return updated;
+    });
+    const found = orders.find((o) => o.numeroOS === notif.numeroOS);
+    if (found) {
+      setActiveTab('orders');
+      handleViewOrder(found);
+    } else {
+      pushToast(`A ordem ${notif.numeroOS} não está mais na lista atual.`, 'info');
+    }
+  }
+
+  function handleMarkAllRead() {
+    if (!user) return;
+    setNotifications((prev) => {
+      const updated = prev.map((n) => ({ ...n, read: true }));
+      saveUserNotifications(user.id, updated);
+      return updated;
+    });
+  }
+
+  function handleClearNotifications() {
+    if (!user) return;
+    setNotifications([]);
+    saveUserNotifications(user.id, []);
+  }
+
   // Handlers de usuários (Admin)
   async function handleCreateUser(payload: CreateUserPayload) {
     if (!user) return { success: false, message: 'Sessão inválida.' };
@@ -433,7 +747,7 @@ export default function App() {
   }
 
   async function handleEditUser(payload: EditUserPayload) {
-    if (!user) return { success: false, message: 'Sessão inválida.' };
+    if (!user || !session) return { success: false, message: 'Sessão inválida.' };
     const res = await maintenanceApi.editUser(payload, user);
     if (res.success) {
       pushToast(res.message || 'Usuário atualizado com sucesso!', 'success');
@@ -450,12 +764,7 @@ export default function App() {
                 : 'N/A',
           especialidade: payload.perfil === 'Responsavel' ? payload.especialidade : 'N/A',
         };
-        setUser(updatedSelf);
-        try {
-          sessionStorage.setItem(SESSION_KEY, JSON.stringify(updatedSelf));
-        } catch {
-          // ignore
-        }
+        setSession(saveSession(updatedSelf, session.expiresAt));
       }
       await Promise.all([loadUsers(), loadResponsaveis()]);
     }
@@ -532,7 +841,7 @@ export default function App() {
         onSelectTab={setActiveTab}
         onOpenNewOrder={() => setFormModal({ open: true, mode: 'create', order: null })}
         onOpenPasswordModal={() => setPassModalOpen(true)}
-        onLogout={handleLogout}
+        onLogout={() => performLogout()}
         darkMode={darkMode}
         onToggleDarkMode={() => setDarkMode((d) => !d)}
         soundMuted={soundMuted}
@@ -550,6 +859,10 @@ export default function App() {
         }}
         openCount={openCount}
         lateCount={lateCount}
+        notifications={notifications}
+        onSelectNotification={handleSelectNotification}
+        onMarkAllRead={handleMarkAllRead}
+        onClearNotifications={handleClearNotifications}
       >
         {activeTab === 'orders' ? (
           <OrdersView
@@ -567,9 +880,10 @@ export default function App() {
             }}
             onRefresh={() => loadOrders()}
             onOpenNewOrder={() => setFormModal({ open: true, mode: 'create', order: null })}
-            onViewOrder={setDetailOrder}
+            onViewOrder={handleViewOrder}
             onEditOrder={(order) => setFormModal({ open: true, mode: 'edit', order })}
             onDeleteOrder={setConfirmDelete}
+            onStartOrder={handleStartOrder}
             onCompleteOrder={setConfirmComplete}
           />
         ) : (
@@ -605,6 +919,7 @@ export default function App() {
         onClose={() => setDetailOrder(null)}
         onEdit={(order) => setFormModal({ open: true, mode: 'edit', order })}
         onDelete={setConfirmDelete}
+        onStart={handleStartOrder}
         onComplete={setConfirmComplete}
       />
 
@@ -685,6 +1000,16 @@ export default function App() {
           stopAlarm();
           setAlertQueue((prev) => prev.slice(1));
         }}
+        onStartFromAlert={
+          user.perfil === 'Responsavel'
+            ? (order) => {
+                stopAlarm();
+                setAlertQueue((prev) => prev.slice(1));
+                setDetailOrder(order);
+                void handleStartOrder(order);
+              }
+            : undefined
+        }
       />
 
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />

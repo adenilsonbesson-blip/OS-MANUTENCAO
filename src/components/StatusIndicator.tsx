@@ -1,5 +1,5 @@
-import { AlertTriangle, CheckCircle2, Clock } from 'lucide-react';
-import { formatPtBrDateTime, isOrderLate } from '../lib/dateUtils';
+import { AlertTriangle, CheckCircle2, Clock, Wrench } from 'lucide-react';
+import { formatPtBrDateTime, isOrderExecuting, isOrderLate } from '../lib/dateUtils';
 import type { ServiceOrder } from '../types';
 
 interface StatusIndicatorProps {
@@ -9,6 +9,7 @@ interface StatusIndicatorProps {
 
 export function StatusIndicator({ order, showCompletionTime = false }: StatusIndicatorProps) {
   const isDone = order.status === 'Executado';
+  const isExec = isOrderExecuting(order);
   const isLate = isOrderLate(order);
 
   if (isDone) {
@@ -24,6 +25,15 @@ export function StatusIndicator({ order, showCompletionTime = false }: StatusInd
           </span>
         )}
       </div>
+    );
+  }
+
+  if (isExec) {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 dark:text-blue-400 whitespace-nowrap">
+        <Wrench className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        Executando Serviço
+      </span>
     );
   }
 

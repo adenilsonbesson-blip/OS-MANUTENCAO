@@ -81,8 +81,12 @@ export function parseBrOrIsoToDateObj(str: string): Date | null {
   return null;
 }
 
+export function isOrderExecuting(o: ServiceOrder): boolean {
+  return String(o.status || '').trim() === 'Executando Serviço';
+}
+
 export function isOrderLate(o: ServiceOrder): boolean {
-  if (o.status === 'Executado') return false;
+  if (o.status === 'Executado' || isOrderExecuting(o)) return false;
   const execDate = parseBrOrIsoToDateObj(o.dataExecucao);
   if (!execDate) return false;
   return execDate.getTime() < Date.now();
@@ -130,7 +134,13 @@ export function exportOrdersToCsv(orders: ServiceOrder[]): void {
 
   const rows = orders.map((o) => {
     const statusLabel =
-      o.status === 'Executado' ? 'Executado' : isOrderLate(o) ? 'Atrasado' : 'Em Aberto';
+      o.status === 'Executado'
+        ? 'Executado'
+        : isOrderExecuting(o)
+          ? 'Executando Serviço'
+          : isOrderLate(o)
+            ? 'Atrasado'
+            : 'Em Aberto';
     return [
       o.numeroOS,
       formatPtBrDateTime(o.dataAbertura, true),

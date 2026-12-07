@@ -1,5 +1,5 @@
 import { type FormEvent, useEffect, useState } from 'react';
-import { AlertTriangle, BellRing, CheckCircle2, Loader2, X } from 'lucide-react';
+import { AlertTriangle, BellRing, CheckCircle2, Loader2, Play, Wrench, X } from 'lucide-react';
 import { formatBlocoLabel, formatPtBrDateTime, isOrderLate } from '../lib/dateUtils';
 import {
   BLOCOS,
@@ -633,43 +633,72 @@ export function EditUserModal({ targetUser, isSelf, onClose, onSubmit }: EditUse
   );
 }
 
-/* ── Modal de alerta em tempo real (Nova OS para Responsável / OS Concluída para Bloco/Admin) ── */
+/* ── Modal de alerta em tempo real (Nova OS / Executando Serviço / OS Concluída) ── */
 interface OrderAlertModalProps {
   item: OrderAlertItem | null;
   remainingCount: number;
   onAcknowledge: () => void;
+  onStartFromAlert?: (order: OrderAlertItem['order']) => void;
 }
 
-export function OrderAlertModal({ item, remainingCount, onAcknowledge }: OrderAlertModalProps) {
+export function OrderAlertModal({
+  item,
+  remainingCount,
+  onAcknowledge,
+  onStartFromAlert,
+}: OrderAlertModalProps) {
   if (!item) return null;
 
   const { kind, order } = item;
   const isCompleted = kind === 'completed';
-  const isLate = !isCompleted && isOrderLate(order);
+  const isStarted = kind === 'started';
+  const isLate = kind === 'new' && isOrderLate(order);
 
   const frameBorder = isCompleted
     ? 'border-emerald-500 dark:border-emerald-600'
-    : isLate
-      ? 'border-red-600 dark:border-red-500'
-      : 'border-amber-500 dark:border-amber-500';
+    : isStarted
+      ? 'border-blue-600 dark:border-blue-500'
+      : isLate
+        ? 'border-red-600 dark:border-red-500'
+        : 'border-amber-500 dark:border-amber-500';
 
   const headerStyle = isCompleted
     ? 'bg-emerald-600 dark:bg-emerald-700 text-white'
-    : isLate
-      ? 'bg-red-600 dark:bg-red-700 text-white'
-      : 'bg-amber-600 dark:bg-amber-700 text-white';
+    : isStarted
+      ? 'bg-blue-600 dark:bg-blue-700 text-white'
+      : isLate
+        ? 'bg-red-600 dark:bg-red-700 text-white'
+        : 'bg-amber-600 dark:bg-amber-700 text-white';
 
   const bodySurface = isCompleted
     ? 'bg-emerald-50/40 dark:bg-emerald-950/20'
-    : isLate
-      ? 'bg-red-50/40 dark:bg-red-950/20'
-      : 'bg-amber-50/40 dark:bg-amber-950/15';
+    : isStarted
+      ? 'bg-blue-50/40 dark:bg-blue-950/20'
+      : isLate
+        ? 'bg-red-50/40 dark:bg-red-950/20'
+        : 'bg-amber-50/40 dark:bg-amber-950/15';
 
   const buttonStyle = isCompleted
     ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-    : isLate
-      ? 'bg-red-600 hover:bg-red-700 text-white'
-      : 'bg-amber-600 hover:bg-amber-700 text-white';
+    : isStarted
+      ? 'bg-blue-600 hover:bg-blue-700 text-white'
+      : isLate
+        ? 'bg-red-600 hover:bg-red-700 text-white'
+        : 'bg-amber-600 hover:bg-amber-700 text-white';
+
+  const heading = isCompleted
+    ? 'Serviço concluído!'
+    : isStarted
+      ? 'Executando serviço'
+      : isLate
+        ? 'Nova ordem recebida (Atrasada)'
+        : 'Nova ordem de serviço recebida';
+
+  const subtitle = isCompleted
+    ? `Baixa registrada por ${order.nomeResponsavel}.`
+    : isStarted
+      ? `${order.nomeResponsavel} abriu a OS e está executando o serviço.`
+      : `Solicitação aberta pelo bloco ${formatBlocoLabel(order.bloco)} para você.`;
 
   return (
     <div
@@ -685,6 +714,8 @@ export function OrderAlertModal({ item, remainingCount, onAcknowledge }: OrderAl
           <div className="flex items-center gap-3 min-w-0">
             {isCompleted ? (
               <CheckCircle2 className="h-5 w-5 shrink-0" />
+            ) : isStarted ? (
+              <Wrench className="h-5 w-5 shrink-0" />
             ) : isLate ? (
               <AlertTriangle className="h-5 w-5 shrink-0" />
             ) : (
@@ -692,17 +723,9 @@ export function OrderAlertModal({ item, remainingCount, onAcknowledge }: OrderAl
             )}
             <div className="min-w-0">
               <h2 id="os-alert-title" className="font-display text-base font-bold truncate">
-                {isCompleted
-                  ? 'Serviço concluído!'
-                  : isLate
-                    ? 'Nova ordem recebida (Atrasada)'
-                    : 'Nova ordem de serviço recebida'}
+                {heading}
               </h2>
-              <p className="text-xs text-white/90">
-                {isCompleted
-                  ? `Baixa registrada por ${order.nomeResponsavel}.`
-                  : `Solicitação aberta pelo bloco ${formatBlocoLabel(order.bloco)} para você.`}
-              </p>
+              <p className="text-xs text-white/90">{subtitle}</p>
             </div>
           </div>
           {remainingCount > 1 && (
@@ -740,9 +763,11 @@ export function OrderAlertModal({ item, remainingCount, onAcknowledge }: OrderAl
                 className={`font-mono tabular-nums text-xs font-semibold ${
                   isCompleted
                     ? 'text-emerald-700 dark:text-emerald-300'
-                    : isLate
-                      ? 'text-red-700 dark:text-red-300'
-                      : 'text-slate-900 dark:text-white'
+                    : isStarted
+                      ? 'text-blue-700 dark:text-blue-300'
+                      : isLate
+                        ? 'text-red-700 dark:text-red-300'
+                        : 'text-slate-900 dark:text-white'
                 }`}
               >
                 {isCompleted
@@ -778,19 +803,31 @@ export function OrderAlertModal({ item, remainingCount, onAcknowledge }: OrderAl
           </div>
         </div>
 
-        <div className="px-6 py-4 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+        <div className="px-6 py-4 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 flex-wrap">
           <span className="text-xs text-slate-500 dark:text-slate-400">
             {remainingCount > 1
               ? `Mais ${remainingCount - 1} ${remainingCount - 1 === 1 ? 'aviso pendente' : 'avisos pendentes'}`
               : 'Clique em Ciente para silenciar o alerta'}
           </span>
-          <button
-            type="button"
-            onClick={onAcknowledge}
-            className={`h-10 px-6 rounded-lg text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${buttonStyle}`}
-          >
-            {remainingCount > 1 ? 'Ciente (próximo)' : 'Ciente'}
-          </button>
+          <div className="flex items-center gap-2">
+            {kind === 'new' && onStartFromAlert && (
+              <button
+                type="button"
+                onClick={() => onStartFromAlert(order)}
+                className="inline-flex items-center gap-1.5 h-10 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <Play className="h-3.5 w-3.5" />
+                Iniciar serviço
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onAcknowledge}
+              className={`h-10 px-5 rounded-lg text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${buttonStyle}`}
+            >
+              {remainingCount > 1 ? 'Ciente (próximo)' : 'Ciente'}
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -809,7 +846,7 @@ export function ToastContainer({ toasts, onDismiss }: ToastContainerProps) {
   return (
     <div
       aria-live="polite"
-      className="fixed bottom-4 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 sm:w-96 pointer-events-none no-print"
+      className="fixed bottom-16 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 sm:w-96 pointer-events-none no-print"
     >
       {toasts.map((t) => {
         const toneClass =

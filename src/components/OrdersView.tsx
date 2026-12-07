@@ -4,6 +4,7 @@ import {
   Download,
   LayoutGrid,
   Pencil,
+  Play,
   Plus,
   RefreshCw,
   Search,
@@ -15,6 +16,7 @@ import {
   exportOrdersToCsv,
   formatBlocoLabel,
   formatPtBrDateTime,
+  isOrderExecuting,
   isOrderLate,
 } from '../lib/dateUtils';
 import {
@@ -40,12 +42,14 @@ interface OrdersViewProps {
   onViewOrder: (order: ServiceOrder) => void;
   onEditOrder: (order: ServiceOrder) => void;
   onDeleteOrder: (order: ServiceOrder) => void;
+  onStartOrder: (order: ServiceOrder) => void;
   onCompleteOrder: (order: ServiceOrder) => void;
 }
 
 const STATUS_TABS: { value: StatusFilter; label: string }[] = [
   { value: 'Todos', label: 'Todas' },
   { value: 'Em Aberto', label: 'Em Aberto' },
+  { value: 'Executando Serviço', label: 'Executando' },
   { value: 'Atrasado', label: 'Atrasadas' },
   { value: 'Executado', label: 'Executadas' },
 ];
@@ -64,6 +68,7 @@ export function OrdersView({
   onViewOrder,
   onEditOrder,
   onDeleteOrder,
+  onStartOrder,
   onCompleteOrder,
 }: OrdersViewProps) {
   const [search, setSearch] = useState('');
@@ -78,28 +83,33 @@ export function OrdersView({
   const metrics = useMemo(() => {
     const total = orders.length;
     let open = 0;
+    let executing = 0;
     let late = 0;
     let done = 0;
     for (const o of orders) {
       if (o.status === 'Executado') {
         done += 1;
+      } else if (isOrderExecuting(o)) {
+        executing += 1;
       } else {
         open += 1;
         if (isOrderLate(o)) late += 1;
       }
     }
     const rate = total > 0 ? Math.round((done / total) * 100) : 0;
-    return { total, open, late, done, rate };
+    return { total, open, executing, late, done, rate };
   }, [orders]);
 
   const filteredOrders = useMemo(() => {
     const q = search.trim().toLowerCase();
     return orders.filter((o) => {
       const isDone = o.status === 'Executado';
+      const isExec = isOrderExecuting(o);
       const isLate = isOrderLate(o);
 
       let matchStatus = true;
-      if (statusFilter === 'Em Aberto') matchStatus = !isDone;
+      if (statusFilter === 'Em Aberto') matchStatus = !isDone && !isExec;
+      else if (statusFilter === 'Executando Serviço') matchStatus = isExec;
       else if (statusFilter === 'Atrasado') matchStatus = isLate;
       else if (statusFilter === 'Executado') matchStatus = isDone;
 
@@ -141,19 +151,19 @@ export function OrdersView({
       {/* Faixa de KPIs — elevação única, divisórias hairline, zero borda lateral grossa */}
       <section
         aria-label="Resumo das ordens de serviço"
-        className="grid grid-cols-2 lg:grid-cols-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-slate-200 dark:divide-slate-800 overflow-hidden"
+        className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl divide-y lg:divide-y-0 sm:divide-x divide-slate-200 dark:divide-slate-800 overflow-hidden"
       >
         <button
           type="button"
           onClick={() => setStatusFilter('Todos')}
-          className={`p-5 text-left transition-colors cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40 ${
+          className={`p-4 sm:p-5 text-left transition-colors cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40 ${
             statusFilter === 'Todos' ? 'bg-slate-50/80 dark:bg-slate-800/30' : ''
           }`}
         >
           <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
             Total de ordens
           </span>
-          <div className="mt-2 font-mono tabular-nums text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
+          <div className="mt-2 font-mono tabular-nums text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
             {loading ? '—' : metrics.total}
           </div>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
@@ -168,27 +178,43 @@ export function OrdersView({
         <button
           type="button"
           onClick={() => setStatusFilter('Em Aberto')}
-          className={`p-5 text-left transition-colors cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40 border-l border-slate-200 dark:border-slate-800 sm:border-l-0 ${
+          className={`p-4 sm:p-5 text-left transition-colors cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40 border-l border-slate-200 dark:border-slate-800 sm:border-l-0 ${
             statusFilter === 'Em Aberto' ? 'bg-amber-50/50 dark:bg-amber-950/20' : ''
           }`}
         >
           <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Em aberto</span>
-          <div className="mt-2 font-mono tabular-nums text-3xl font-semibold tracking-tight text-amber-700 dark:text-amber-400">
+          <div className="mt-2 font-mono tabular-nums text-2xl sm:text-3xl font-semibold tracking-tight text-amber-700 dark:text-amber-400">
             {loading ? '—' : metrics.open}
           </div>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Aguardando execução</p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Aguardando início</p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setStatusFilter('Executando Serviço')}
+          className={`p-4 sm:p-5 text-left transition-colors cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40 ${
+            statusFilter === 'Executando Serviço' ? 'bg-blue-50/60 dark:bg-blue-950/25' : ''
+          }`}
+        >
+          <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            Executando
+          </span>
+          <div className="mt-2 font-mono tabular-nums text-2xl sm:text-3xl font-semibold tracking-tight text-blue-700 dark:text-blue-400">
+            {loading ? '—' : metrics.executing}
+          </div>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Em atendimento</p>
         </button>
 
         <button
           type="button"
           onClick={() => setStatusFilter('Atrasado')}
-          className={`p-5 text-left transition-colors cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40 ${
+          className={`p-4 sm:p-5 text-left transition-colors cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40 border-l border-slate-200 dark:border-slate-800 sm:border-l-0 ${
             statusFilter === 'Atrasado' ? 'bg-red-50/50 dark:bg-red-950/20' : ''
           }`}
         >
           <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Atrasadas</span>
           <div
-            className={`mt-2 font-mono tabular-nums text-3xl font-semibold tracking-tight ${
+            className={`mt-2 font-mono tabular-nums text-2xl sm:text-3xl font-semibold tracking-tight ${
               metrics.late > 0
                 ? 'text-red-600 dark:text-red-400'
                 : 'text-slate-900 dark:text-white'
@@ -202,13 +228,13 @@ export function OrdersView({
         <button
           type="button"
           onClick={() => setStatusFilter('Executado')}
-          className={`p-5 text-left transition-colors cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40 border-l border-slate-200 dark:border-slate-800 sm:border-l-0 ${
+          className={`col-span-2 sm:col-span-1 p-4 sm:p-5 text-left transition-colors cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40 ${
             statusFilter === 'Executado' ? 'bg-emerald-50/50 dark:bg-emerald-950/20' : ''
           }`}
         >
           <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Executadas</span>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="font-mono tabular-nums text-3xl font-semibold tracking-tight text-emerald-700 dark:text-emerald-400">
+            <span className="font-mono tabular-nums text-2xl sm:text-3xl font-semibold tracking-tight text-emerald-700 dark:text-emerald-400">
               {loading ? '—' : metrics.done}
             </span>
             {!loading && metrics.total > 0 && (
@@ -466,14 +492,18 @@ export function OrdersView({
                   <tbody className="divide-y divide-slate-200/80 dark:divide-slate-800 text-sm">
                     {filteredOrders.map((o) => {
                       const isDone = o.status === 'Executado';
+                      const isExec = isOrderExecuting(o);
                       const isLate = isOrderLate(o);
+                      const canStart = !isDone && !isExec && canCompleteAny;
                       const canComplete = !isDone && canCompleteAny;
 
                       const rowBg = isDone
                         ? 'bg-emerald-50/55 dark:bg-emerald-950/20 hover:bg-emerald-50 dark:hover:bg-emerald-950/35'
-                        : isLate
-                          ? 'bg-red-50/75 dark:bg-red-950/30 hover:bg-red-100/70 dark:hover:bg-red-950/45'
-                          : 'bg-amber-50/70 dark:bg-amber-950/20 hover:bg-amber-100/70 dark:hover:bg-amber-950/35';
+                        : isExec
+                          ? 'bg-blue-50/75 dark:bg-blue-950/25 hover:bg-blue-100/70 dark:hover:bg-blue-950/40'
+                          : isLate
+                            ? 'bg-red-50/75 dark:bg-red-950/30 hover:bg-red-100/70 dark:hover:bg-red-950/45'
+                            : 'bg-amber-50/70 dark:bg-amber-950/20 hover:bg-amber-100/70 dark:hover:bg-amber-950/35';
 
                       return (
                         <tr
@@ -531,6 +561,17 @@ export function OrdersView({
                             onClick={(e) => e.stopPropagation()}
                           >
                             <div className="inline-flex items-center justify-end gap-1">
+                              {canStart && (
+                                <button
+                                  type="button"
+                                  onClick={() => onStartOrder(o)}
+                                  title="Marcar como Executando Serviço"
+                                  className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                                >
+                                  <Play className="h-3 w-3" />
+                                  Iniciar
+                                </button>
+                              )}
                               {canComplete && (
                                 <button
                                   type="button"
@@ -585,20 +626,26 @@ export function OrdersView({
             >
               {filteredOrders.map((o) => {
                 const isDone = o.status === 'Executado';
+                const isExec = isOrderExecuting(o);
                 const isLate = isOrderLate(o);
+                const canStart = !isDone && !isExec && canCompleteAny;
                 const canComplete = !isDone && canCompleteAny;
 
                 const cardTheme = isDone
                   ? 'bg-emerald-50/90 dark:bg-emerald-950/30 border-emerald-300/90 dark:border-emerald-800/70 hover:bg-emerald-100/70 dark:hover:bg-emerald-950/45'
-                  : isLate
-                    ? 'bg-red-50/95 dark:bg-red-950/35 border-red-300/90 dark:border-red-800/70 hover:bg-red-100/75 dark:hover:bg-red-950/50'
-                    : 'bg-amber-50/90 dark:bg-amber-950/25 border-amber-300/90 dark:border-amber-800/70 hover:bg-amber-100/70 dark:hover:bg-amber-950/40';
+                  : isExec
+                    ? 'bg-blue-50/90 dark:bg-blue-950/30 border-blue-300/90 dark:border-blue-800/70 hover:bg-blue-100/70 dark:hover:bg-blue-950/45'
+                    : isLate
+                      ? 'bg-red-50/95 dark:bg-red-950/35 border-red-300/90 dark:border-red-800/70 hover:bg-red-100/75 dark:hover:bg-red-950/50'
+                      : 'bg-amber-50/90 dark:bg-amber-950/25 border-amber-300/90 dark:border-amber-800/70 hover:bg-amber-100/70 dark:hover:bg-amber-950/40';
 
                 const dividerTone = isDone
                   ? 'border-emerald-200/80 dark:border-emerald-800/50'
-                  : isLate
-                    ? 'border-red-200/80 dark:border-red-800/50'
-                    : 'border-amber-200/80 dark:border-amber-800/50';
+                  : isExec
+                    ? 'border-blue-200/80 dark:border-blue-800/50'
+                    : isLate
+                      ? 'border-red-200/80 dark:border-red-800/50'
+                      : 'border-amber-200/80 dark:border-amber-800/50';
 
                 return (
                   <article
@@ -671,11 +718,21 @@ export function OrdersView({
                       </dl>
                     </div>
 
-                    {(canComplete || canManage) && (
+                    {(canStart || canComplete || canManage) && (
                       <div
-                        className={`flex items-center justify-end gap-2 pt-3 border-t ${dividerTone}`}
+                        className={`flex items-center justify-end gap-2 flex-wrap pt-3 border-t ${dividerTone}`}
                         onClick={(e) => e.stopPropagation()}
                       >
+                        {canStart && (
+                          <button
+                            type="button"
+                            onClick={() => onStartOrder(o)}
+                            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                          >
+                            <Play className="h-3.5 w-3.5" />
+                            Iniciar
+                          </button>
+                        )}
                         {canComplete && (
                           <button
                             type="button"

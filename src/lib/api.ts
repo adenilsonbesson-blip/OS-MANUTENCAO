@@ -143,6 +143,21 @@ export const maintenanceApi = {
     });
   },
 
+  async startOrder(numeroOS: string, currentUser: AuthUser) {
+    const res = await callApi<ApiBaseResponse & { alreadyStarted?: boolean }>('startOrder', {
+      numeroOS,
+      currentUser,
+    });
+    if (!res.success && res.message === 'Ação inválida.') {
+      return {
+        success: false,
+        message:
+          'Atualize e republique o arquivo google-apps-script/Code.gs no Google Apps Script para ativar o status "Executando Serviço".',
+      };
+    }
+    return res;
+  },
+
   completeOrder(numeroOS: string, currentUser: AuthUser) {
     return callApi<ApiBaseResponse & { dataConclusao?: string }>('completeOrder', {
       numeroOS,

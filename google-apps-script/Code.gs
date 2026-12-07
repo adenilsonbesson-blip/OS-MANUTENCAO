@@ -53,8 +53,14 @@ function doPost(e) {
       case 'getOrders':
         result = { success: true, orders: getOrders(req.currentUser, req.filtroBloco) };
         break;
+      case 'startOrder':
+        result = startOrder(req.numeroOS, req.currentUser);
+        break;
       case 'completeOrder':
         result = completeOrder(req.numeroOS, req.currentUser);
+        break;
+      case 'cleanupOldOrders':
+        result = cleanupOldCompletedOrders(true);
         break;
       case 'editOrder':
         result = editOrder(req.orderData, req.currentUser);
@@ -435,8 +441,79 @@ function createOrder(orderData, currentUser) {
   }
 }
 
+function parseDateCell(val) {
+  if (val === null || val === undefined || val === '') return null;
+  if (val instanceof Date) return isNaN(val.getTime()) ? null : val;
+  const s = String(val).trim().replace(/^'/, '');
+  const br = s.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2})(?::(\d{2}))?)?/);
+  if (br) {
+    return new Date(
+      Number(br[3]),
+      Number(br[2]) - 1,
+      Number(br[1]),
+      Number(br[4] || 0),
+      Number(br[5] || 0),
+      Number(br[6] || 0)
+    );
+  }
+  const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?/);
+  if (iso) {
+    return new Date(
+      Number(iso[1]),
+      Number(iso[2]) - 1,
+      Number(iso[3]),
+      Number(iso[4] || 0),
+      Number(iso[5] || 0),
+      Number(iso[6] || 0)
+    );
+  }
+  const parsed = new Date(s);
+  return isNaN(parsed.getTime()) ? null : parsed;
+}
+
+const RETENTION_DAYS_COMPLETED = 15;
+const CLEANUP_INTERVAL_MS = 60 * 60 * 1000; // roda automaticamente a cada 1 hora
+
+function cleanupOldCompletedOrders(force) {
+  const props = PropertiesService.getScriptProperties();
+  const nowMs = Date.now();
+  const lastRun = Number(props.getProperty('LAST_OS_CLEANUP_MS') || '0');
+  if (!force && nowMs - lastRun < CLEANUP_INTERVAL_MS) {
+    return { success: true, deleted: 0, skipped: true };
+  }
+
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) {
+    return { success: false, deleted: 0, message: 'Planilha ocupada.' };
+  }
+
+  try {
+    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_ORDENS);
+    if (!sheet) return { success: true, deleted: 0 };
+    const data = sheet.getDataRange().getValues();
+    const cutoffMs = nowMs - RETENTION_DAYS_COMPLETED * 24 * 60 * 60 * 1000;
+    let deleted = 0;
+
+    for (let i = data.length - 1; i >= 1; i--) {
+      const status = String(data[i][11] || '').trim();
+      if (status !== 'Executado') continue;
+      const doneDate = parseDateCell(data[i][12]);
+      if (doneDate && doneDate.getTime() < cutoffMs) {
+        sheet.deleteRow(i + 1);
+        deleted++;
+      }
+    }
+
+    props.setProperty('LAST_OS_CLEANUP_MS', String(nowMs));
+    return { success: true, deleted: deleted };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function getOrders(currentUser, filtroBloco) {
   if (!currentUser) return [];
+  cleanupOldCompletedOrders(false);
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_ORDENS);
   const data = sheet.getDataRange().getValues();
   const orders = [];
@@ -474,6 +551,39 @@ function getOrders(currentUser, filtroBloco) {
     }
   }
   return orders;
+}
+
+function startOrder(numeroOS, currentUser) {
+  if (!currentUser || (currentUser.perfil !== 'Responsavel' && currentUser.perfil !== 'Administrador')) {
+    return { success: false, message: 'Sem permissão para iniciar o serviço.' };
+  }
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_ORDENS);
+    const data = sheet.getDataRange().getValues();
+
+    for (let i = 1; i < data.length; i++) {
+      if (String(data[i][0]) === String(numeroOS)) {
+        if (currentUser.perfil === 'Responsavel' && data[i][9] !== currentUser.usuario) {
+          return { success: false, message: 'Esta ordem pertence a outro responsável.' };
+        }
+        const statusAtual = String(data[i][11] || '').trim();
+        if (statusAtual === 'Executado') {
+          return { success: false, message: 'Esta ordem já foi concluída.' };
+        }
+        if (statusAtual === 'Executando Serviço') {
+          return { success: true, alreadyStarted: true };
+        }
+        sheet.getRange(i + 1, 12).setValue('Executando Serviço');
+        return { success: true, message: `Ordem ${numeroOS} marcada como Executando Serviço.` };
+      }
+    }
+    return { success: false, message: 'Ordem não encontrada.' };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function completeOrder(numeroOS, currentUser) {

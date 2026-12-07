@@ -1,6 +1,11 @@
 import { useEffect } from 'react';
-import { Check, Pencil, Printer, Trash2, X } from 'lucide-react';
-import { formatBlocoLabel, formatPtBrDateTime, isOrderLate } from '../lib/dateUtils';
+import { Check, Pencil, Play, Printer, Trash2, X } from 'lucide-react';
+import {
+  formatBlocoLabel,
+  formatPtBrDateTime,
+  isOrderExecuting,
+  isOrderLate,
+} from '../lib/dateUtils';
 import type { AuthUser, ServiceOrder } from '../types';
 import { StatusIndicator } from './StatusIndicator';
 
@@ -10,6 +15,7 @@ interface OrderDetailModalProps {
   onClose: () => void;
   onEdit: (order: ServiceOrder) => void;
   onDelete: (order: ServiceOrder) => void;
+  onStart: (order: ServiceOrder) => void;
   onComplete: (order: ServiceOrder) => void;
 }
 
@@ -19,6 +25,7 @@ export function OrderDetailModal({
   onClose,
   onEdit,
   onDelete,
+  onStart,
   onComplete,
 }: OrderDetailModalProps) {
   useEffect(() => {
@@ -33,21 +40,28 @@ export function OrderDetailModal({
   if (!order) return null;
 
   const isDone = order.status === 'Executado';
+  const isExec = isOrderExecuting(order);
   const isLate = isOrderLate(order);
   const canManage = user.perfil === 'Portaria' || user.perfil === 'Administrador';
+  const canStart =
+    !isDone && !isExec && (user.perfil === 'Responsavel' || user.perfil === 'Administrador');
   const canComplete = !isDone && (user.perfil === 'Responsavel' || user.perfil === 'Administrador');
 
   const modalBorder = isDone
     ? 'border-emerald-300 dark:border-emerald-800'
-    : isLate
-      ? 'border-red-300 dark:border-red-800'
-      : 'border-amber-300 dark:border-amber-800';
+    : isExec
+      ? 'border-blue-300 dark:border-blue-800'
+      : isLate
+        ? 'border-red-300 dark:border-red-800'
+        : 'border-amber-300 dark:border-amber-800';
 
   const headerTone = isDone
     ? 'bg-emerald-50/90 dark:bg-emerald-950/35 border-emerald-200 dark:border-emerald-800/70'
-    : isLate
-      ? 'bg-red-50/90 dark:bg-red-950/40 border-red-200 dark:border-red-800/70'
-      : 'bg-amber-50/90 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/70';
+    : isExec
+      ? 'bg-blue-50/90 dark:bg-blue-950/35 border-blue-200 dark:border-blue-800/70'
+      : isLate
+        ? 'bg-red-50/90 dark:bg-red-950/40 border-red-200 dark:border-red-800/70'
+        : 'bg-amber-50/90 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/70';
 
   return (
     <div
@@ -197,6 +211,16 @@ export function OrderDetailModal({
           </div>
 
           <div className="flex items-center gap-2">
+            {canStart && (
+              <button
+                type="button"
+                onClick={() => onStart(order)}
+                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Play className="h-3.5 w-3.5" />
+                Iniciar serviço
+              </button>
+            )}
             {canComplete && (
               <button
                 type="button"

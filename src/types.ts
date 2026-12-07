@@ -1,8 +1,8 @@
 export type UserRole = 'Administrador' | 'Portaria' | 'Responsavel';
 
-export type OrderStatus = 'Em Aberto' | 'Executado';
+export type OrderStatus = 'Em Aberto' | 'Executando Serviço' | 'Executado';
 
-export type StatusFilter = 'Todos' | 'Em Aberto' | 'Atrasado' | 'Executado';
+export type StatusFilter = 'Todos' | 'Em Aberto' | 'Executando Serviço' | 'Atrasado' | 'Executado';
 
 export const BLOCOS = [
   'GUARAPARI',
@@ -107,9 +107,23 @@ export interface EditUserPayload {
   ativo: 'Sim' | 'Não';
 }
 
+export type OrderAlertKind = 'new' | 'started' | 'completed';
+
 export interface OrderAlertItem {
-  kind: 'new' | 'completed';
+  kind: OrderAlertKind;
   order: ServiceOrder;
+}
+
+export interface AppNotification {
+  id: string;
+  kind: OrderAlertKind;
+  numeroOS: string;
+  bloco: string;
+  apartamento: string;
+  title: string;
+  message: string;
+  timestamp: string;
+  read: boolean;
 }
 
 export interface ToastMessage {
