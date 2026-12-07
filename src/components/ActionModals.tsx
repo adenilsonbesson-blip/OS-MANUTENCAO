@@ -60,7 +60,7 @@ export function ConfirmModal({
       aria-modal="true"
       aria-labelledby="confirm-modal-title"
     >
-      <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl p-6">
+      <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl p-5 sm:p-6">
         <h2
           id="confirm-modal-title"
           className="font-display text-lg font-bold text-slate-900 dark:text-white"
@@ -70,12 +70,12 @@ export function ConfirmModal({
         <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
           {description}
         </p>
-        <div className="mt-6 flex items-center justify-end gap-2.5">
+        <div className="mt-6 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 sm:gap-2.5">
           <button
             type="button"
             onClick={onCancel}
             disabled={loading}
-            className="h-10 px-4 rounded-lg border border-slate-300 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="w-full sm:w-auto h-10 px-4 rounded-lg border border-slate-300 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
             Cancelar
           </button>
@@ -83,7 +83,7 @@ export function ConfirmModal({
             type="button"
             onClick={onConfirm}
             disabled={loading}
-            className={`inline-flex items-center gap-2 h-10 px-4 rounded-lg text-sm font-semibold transition-colors cursor-pointer disabled:opacity-60 ${btnStyle}`}
+            className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg text-sm font-semibold transition-colors cursor-pointer disabled:opacity-60 ${btnStyle}`}
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
             {confirmLabel}
@@ -153,8 +153,8 @@ export function ChangePasswordModal({ open, onClose, onSubmit }: ChangePasswordM
       aria-modal="true"
       aria-labelledby="change-pass-title"
     >
-      <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+      <div className="w-full max-w-md max-h-[90dvh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl">
+        <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800">
           <h2
             id="change-pass-title"
             className="font-display text-lg font-bold text-slate-900 dark:text-white"
@@ -170,7 +170,7 @@ export function ChangePasswordModal({ open, onClose, onSubmit }: ChangePasswordM
             <X className="h-5 w-5" />
           </button>
         </div>
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4">
           <div>
             <label
               htmlFor="curr-pass"
@@ -184,7 +184,7 @@ export function ChangePasswordModal({ open, onClose, onSubmit }: ChangePasswordM
               value={currPass}
               onChange={(e) => setCurrPass(e.target.value)}
               disabled={loading}
-              className="w-full h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-slate-100 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none"
+              className="w-full h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-base sm:text-sm text-slate-900 dark:text-slate-100 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none"
             />
           </div>
           <div>
@@ -201,7 +201,7 @@ export function ChangePasswordModal({ open, onClose, onSubmit }: ChangePasswordM
               onChange={(e) => setNewPass(e.target.value)}
               placeholder="Mínimo 4 caracteres"
               disabled={loading}
-              className="w-full h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-slate-100 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none"
+              className="w-full h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-base sm:text-sm text-slate-900 dark:text-slate-100 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none"
             />
           </div>
 
@@ -217,19 +217,19 @@ export function ChangePasswordModal({ open, onClose, onSubmit }: ChangePasswordM
             </p>
           )}
 
-          <div className="flex items-center justify-end gap-2.5 pt-2">
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 sm:gap-2.5 pt-2">
             <button
               type="button"
               onClick={onClose}
               disabled={loading}
-              className="h-10 px-4 rounded-lg border border-slate-300 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              className="w-full sm:w-auto h-10 px-4 rounded-lg border border-slate-300 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-blue-700 hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-sm font-semibold cursor-pointer disabled:opacity-60"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg bg-blue-700 hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-sm font-semibold cursor-pointer disabled:opacity-60"
             >
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
               Salvar nova senha
@@ -299,8 +299,8 @@ export function ResetPasswordModal({ targetUser, onClose, onSubmit }: ResetPassw
       aria-modal="true"
       aria-labelledby="reset-pass-title"
     >
-      <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+      <div className="w-full max-w-md max-h-[90dvh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl">
+        <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800">
           <h2
             id="reset-pass-title"
             className="font-display text-lg font-bold text-slate-900 dark:text-white"
@@ -316,7 +316,7 @@ export function ResetPasswordModal({ targetUser, onClose, onSubmit }: ResetPassw
             <X className="h-5 w-5" />
           </button>
         </div>
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4">
           <p className="text-sm text-slate-600 dark:text-slate-300">
             Definir nova senha de acesso para{' '}
             <strong className="text-slate-900 dark:text-white">{targetUser.nome}</strong> (
@@ -337,7 +337,7 @@ export function ResetPasswordModal({ targetUser, onClose, onSubmit }: ResetPassw
               onChange={(e) => setNewPass(e.target.value)}
               placeholder="Mínimo 4 caracteres"
               disabled={loading}
-              className="w-full h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-slate-100 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none"
+              className="w-full h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-base sm:text-sm text-slate-900 dark:text-slate-100 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none"
             />
           </div>
 
@@ -353,19 +353,19 @@ export function ResetPasswordModal({ targetUser, onClose, onSubmit }: ResetPassw
             </p>
           )}
 
-          <div className="flex items-center justify-end gap-2.5 pt-2">
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 sm:gap-2.5 pt-2">
             <button
               type="button"
               onClick={onClose}
               disabled={loading}
-              className="h-10 px-4 rounded-lg border border-slate-300 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              className="w-full sm:w-auto h-10 px-4 rounded-lg border border-slate-300 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-blue-700 hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-sm font-semibold cursor-pointer disabled:opacity-60"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg bg-blue-700 hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-sm font-semibold cursor-pointer disabled:opacity-60"
             >
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
               Redefinir
@@ -455,12 +455,12 @@ export function EditUserModal({ targetUser, isSelf, onClose, onSubmit }: EditUse
   }
 
   const inputClass =
-    'w-full h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-slate-100 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none disabled:bg-slate-100 dark:disabled:bg-slate-800/60 disabled:text-slate-500';
+    'w-full h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-base sm:text-sm text-slate-900 dark:text-slate-100 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none disabled:bg-slate-100 dark:disabled:bg-slate-800/60 disabled:text-slate-500';
   const labelClass = 'block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5';
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-[1px]"
       onClick={(e) => {
         if (e.target === e.currentTarget && !loading) onClose();
       }}
@@ -468,8 +468,8 @@ export function EditUserModal({ targetUser, isSelf, onClose, onSubmit }: EditUse
       aria-modal="true"
       aria-labelledby="edit-user-title"
     >
-      <div className="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+      <div className="w-full max-w-lg max-h-[92dvh] flex flex-col bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 rounded-t-2xl sm:rounded-xl shadow-xl overflow-hidden">
+        <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800 shrink-0">
           <div>
             <h2
               id="edit-user-title"
@@ -492,8 +492,9 @@ export function EditUserModal({ targetUser, isSelf, onClose, onSubmit }: EditUse
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4" noValidate>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <form onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0" noValidate>
+          <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
               <label htmlFor="eu-nome" className={labelClass}>
                 Nome completo
@@ -609,19 +610,21 @@ export function EditUserModal({ targetUser, isSelf, onClose, onSubmit }: EditUse
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-200 dark:border-slate-800">
+          </div>
+
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 sm:gap-2.5 px-4 sm:px-6 py-3.5 sm:py-4 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-slate-200 dark:border-slate-800 shrink-0">
             <button
               type="button"
               onClick={onClose}
               disabled={loading}
-              className="h-10 px-4 rounded-lg border border-slate-300 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              className="w-full sm:w-auto h-10 px-4 rounded-lg border border-slate-300 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex items-center gap-2 h-10 px-5 rounded-lg bg-blue-700 hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-sm font-semibold cursor-pointer disabled:opacity-60"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-10 px-5 rounded-lg bg-blue-700 hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-sm font-semibold cursor-pointer disabled:opacity-60"
             >
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
               Salvar alterações
@@ -702,15 +705,17 @@ export function OrderAlertModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/70 backdrop-blur-[2px]"
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="os-alert-title"
     >
       <div
-        className={`w-full max-w-lg bg-white dark:bg-slate-900 border-2 ${frameBorder} rounded-xl shadow-2xl overflow-hidden`}
+        className={`w-full max-w-lg max-h-[92dvh] flex flex-col bg-white dark:bg-slate-900 border-t-2 sm:border-2 ${frameBorder} rounded-t-2xl sm:rounded-xl shadow-2xl overflow-hidden`}
       >
-        <div className={`px-6 py-4 flex items-center justify-between gap-3 ${headerStyle}`}>
+        <div
+          className={`px-4 sm:px-6 py-4 flex items-center justify-between gap-3 shrink-0 ${headerStyle}`}
+        >
           <div className="flex items-center gap-3 min-w-0">
             {isCompleted ? (
               <CheckCircle2 className="h-5 w-5 shrink-0" />
@@ -722,10 +727,10 @@ export function OrderAlertModal({
               <BellRing className="h-5 w-5 shrink-0" />
             )}
             <div className="min-w-0">
-              <h2 id="os-alert-title" className="font-display text-base font-bold truncate">
+              <h2 id="os-alert-title" className="font-display text-sm sm:text-base font-bold leading-snug">
                 {heading}
               </h2>
-              <p className="text-xs text-white/90">{subtitle}</p>
+              <p className="text-xs text-white/90 leading-snug">{subtitle}</p>
             </div>
           </div>
           {remainingCount > 1 && (
@@ -735,8 +740,8 @@ export function OrderAlertModal({
           )}
         </div>
 
-        <div className={`p-6 space-y-4 ${bodySurface}`}>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+        <div className={`flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 ${bodySurface}`}>
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3 text-sm">
             <div>
               <dt className="text-xs text-slate-500 dark:text-slate-400">Número da OS</dt>
               <dd className="font-mono tabular-nums font-bold text-slate-900 dark:text-white">
@@ -803,18 +808,18 @@ export function OrderAlertModal({
           </div>
         </div>
 
-        <div className="px-6 py-4 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 flex-wrap">
-          <span className="text-xs text-slate-500 dark:text-slate-400">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 shrink-0">
+          <span className="text-xs text-slate-500 dark:text-slate-400 text-center sm:text-left">
             {remainingCount > 1
               ? `Mais ${remainingCount - 1} ${remainingCount - 1 === 1 ? 'aviso pendente' : 'avisos pendentes'}`
               : 'Clique em Ciente para silenciar o alerta'}
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
             {kind === 'new' && onStartFromAlert && (
               <button
                 type="button"
                 onClick={() => onStartFromAlert(order)}
-                className="inline-flex items-center gap-1.5 h-10 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 <Play className="h-3.5 w-3.5" />
                 Iniciar serviço
@@ -846,7 +851,7 @@ export function ToastContainer({ toasts, onDismiss }: ToastContainerProps) {
   return (
     <div
       aria-live="polite"
-      className="fixed bottom-16 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 sm:w-96 pointer-events-none no-print"
+      className="fixed bottom-[max(4rem,calc(3.5rem+env(safe-area-inset-bottom)))] right-3 left-3 sm:right-4 sm:left-auto z-50 flex flex-col gap-2 sm:w-96 pointer-events-none no-print"
     >
       {toasts.map((t) => {
         const toneClass =

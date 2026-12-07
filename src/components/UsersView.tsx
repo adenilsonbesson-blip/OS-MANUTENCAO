@@ -114,13 +114,13 @@ export function UsersView({
   }
 
   const inputClass =
-    'w-full h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none transition-colors';
+    'w-full h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-base sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none transition-colors';
   const labelClass = 'block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5';
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Formulário de novo usuário */}
-      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 sm:p-6">
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6">
         <div className="pb-4 border-b border-slate-200 dark:border-slate-800">
           <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
             Cadastrar novo usuário
@@ -257,7 +257,7 @@ export function UsersView({
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center justify-center gap-2 h-10 px-5 rounded-lg bg-blue-700 hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap shrink-0"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-10 px-5 rounded-lg bg-blue-700 hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap shrink-0"
             >
               {submitting ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -282,8 +282,8 @@ export function UsersView({
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className="relative flex-1 sm:w-64">
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <div className="relative flex-1 min-w-0 sm:w-64">
               <Search
                 className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                 aria-hidden="true"
@@ -293,17 +293,18 @@ export function UsersView({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Filtrar usuários..."
-                className="w-full h-9 pl-9 pr-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/60 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none"
+                className="w-full h-9 pl-9 pr-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/60 text-base sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none"
               />
             </div>
             <button
               type="button"
               onClick={onRefresh}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              aria-label="Atualizar lista de usuários"
+              className="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-              Atualizar
+              <span className="hidden sm:inline">Atualizar</span>
             </button>
           </div>
         </div>
@@ -324,114 +325,214 @@ export function UsersView({
             Nenhum usuário encontrado.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/40 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  <th className="py-3 pl-5 pr-3 whitespace-nowrap">ID</th>
-                  <th className="py-3 px-3 whitespace-nowrap">Nome</th>
-                  <th className="py-3 px-3 whitespace-nowrap">Usuário</th>
-                  <th className="py-3 px-3 whitespace-nowrap">Perfil</th>
-                  <th className="py-3 px-3 whitespace-nowrap">Bloco / Especialidade</th>
-                  <th className="py-3 px-3 whitespace-nowrap">Status</th>
-                  <th className="py-3 pl-3 pr-5 text-right whitespace-nowrap">Ações</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200/80 dark:divide-slate-800 text-sm">
-                {filteredUsers.map((u) => {
-                  const isActive = u.ativo === 'Sim';
-                  const detail =
-                    u.perfil === 'Portaria'
-                      ? formatBlocoLabel(u.bloco)
-                      : u.perfil === 'Responsavel'
-                        ? u.especialidade
-                        : 'Todos os blocos';
-                  const isBusy = togglingId === u.id;
+          <>
+            {/* Cards responsivos no celular e tablet */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-3.5 sm:p-5 bg-slate-50/70 dark:bg-slate-950/40 lg:hidden">
+              {filteredUsers.map((u) => {
+                const isActive = u.ativo === 'Sim';
+                const detail =
+                  u.perfil === 'Portaria'
+                    ? formatBlocoLabel(u.bloco)
+                    : u.perfil === 'Responsavel'
+                      ? u.especialidade
+                      : 'Todos os blocos';
+                const isBusy = togglingId === u.id;
+                const isSelf = Number(u.id) === Number(currentUserId);
 
-                  return (
-                    <tr
-                      key={u.id}
-                      className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
-                    >
-                      <td className="py-3.5 pl-5 pr-3 font-mono tabular-nums text-xs text-slate-500 dark:text-slate-400">
-                        {u.id}
-                      </td>
-                      <td className="py-3.5 px-3 font-medium text-slate-900 dark:text-white whitespace-nowrap">
-                        {u.nome}
-                      </td>
-                      <td className="py-3.5 px-3 font-mono text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                        {u.usuario}
-                      </td>
-                      <td className="py-3.5 px-3 text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                        {u.perfil === 'Responsavel' ? 'Responsável' : u.perfil}
-                      </td>
-                      <td className="py-3.5 px-3 text-slate-600 dark:text-slate-400 whitespace-nowrap">
-                        {detail}
-                      </td>
-                      <td className="py-3.5 px-3 whitespace-nowrap">
+                return (
+                  <article
+                    key={u.id}
+                    className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-col justify-between gap-3 min-w-0"
+                  >
+                    <div className="flex items-start justify-between gap-2 min-w-0">
+                      <div className="min-w-0">
+                        <h3 className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                          {u.nome}
+                        </h3>
+                        <p className="font-mono text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                          @{u.usuario} · #{u.id}
+                        </p>
+                      </div>
+                      <div className="shrink-0">
                         {isActive ? (
-                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                             Ativo
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
                             <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
                             Inativo
                           </span>
                         )}
-                      </td>
-                      <td className="py-3.5 pl-3 pr-5 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center justify-end gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => onOpenEditUser(u)}
-                            title="Editar usuário"
-                            aria-label={`Editar ${u.nome}`}
-                            className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer whitespace-nowrap"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                            Editar
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleToggle(u)}
-                            disabled={isBusy || Number(u.id) === Number(currentUserId)}
-                            className="h-8 px-2.5 rounded-md border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
-                          >
-                            {isBusy ? '...' : isActive ? 'Desativar' : 'Ativar'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onOpenResetPassword(u)}
-                            title="Redefinir senha"
-                            className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer whitespace-nowrap"
-                          >
-                            <KeyRound className="h-3.5 w-3.5" />
-                            Senha
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onOpenDeleteUser(u)}
-                            disabled={Number(u.id) === Number(currentUserId)}
-                            title={
-                              Number(u.id) === Number(currentUserId)
-                                ? 'Não é possível excluir o próprio usuário'
-                                : 'Excluir usuário'
-                            }
-                            aria-label={`Excluir ${u.nome}`}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-red-50 dark:hover:bg-red-950/50 hover:text-red-700 dark:hover:text-red-400 hover:border-red-200 dark:hover:border-red-900/60 transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                      </div>
+                    </div>
+
+                    <dl className="grid grid-cols-2 gap-2 pt-2.5 border-t border-slate-100 dark:border-slate-800 text-xs">
+                      <div className="min-w-0">
+                        <dt className="text-slate-500 dark:text-slate-400">Perfil</dt>
+                        <dd className="text-slate-900 dark:text-slate-100 font-medium truncate mt-0.5">
+                          {u.perfil === 'Responsavel' ? 'Responsável' : u.perfil}
+                        </dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="text-slate-500 dark:text-slate-400">Vínculo</dt>
+                        <dd className="text-slate-800 dark:text-slate-200 truncate mt-0.5">
+                          {detail}
+                        </dd>
+                      </div>
+                    </dl>
+
+                    <div className="flex items-center gap-1.5 flex-wrap pt-2.5 border-t border-slate-100 dark:border-slate-800">
+                      <button
+                        type="button"
+                        onClick={() => onOpenEditUser(u)}
+                        className="flex-1 inline-flex items-center justify-center gap-1 h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer whitespace-nowrap"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleToggle(u)}
+                        disabled={isBusy || isSelf}
+                        className="flex-1 h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+                      >
+                        {isBusy ? '...' : isActive ? 'Desativar' : 'Ativar'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onOpenResetPassword(u)}
+                        className="inline-flex items-center justify-center gap-1 h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer whitespace-nowrap"
+                      >
+                        <KeyRound className="h-3.5 w-3.5" />
+                        Senha
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onOpenDeleteUser(u)}
+                        disabled={isSelf}
+                        aria-label={`Excluir ${u.nome}`}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-red-50 dark:hover:bg-red-950/50 hover:text-red-700 dark:hover:text-red-400 hover:border-red-200 dark:hover:border-red-900/60 transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed shrink-0"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            {/* Tabela compacta no PC */}
+            <div className="hidden lg:block overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/40 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    <th className="py-3 pl-5 pr-3 whitespace-nowrap">ID</th>
+                    <th className="py-3 px-3 whitespace-nowrap">Nome</th>
+                    <th className="py-3 px-3 whitespace-nowrap">Usuário</th>
+                    <th className="py-3 px-3 whitespace-nowrap">Perfil</th>
+                    <th className="py-3 px-3 whitespace-nowrap">Bloco / Especialidade</th>
+                    <th className="py-3 px-3 whitespace-nowrap">Status</th>
+                    <th className="py-3 pl-3 pr-5 text-right whitespace-nowrap">Ações</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200/80 dark:divide-slate-800 text-sm">
+                  {filteredUsers.map((u) => {
+                    const isActive = u.ativo === 'Sim';
+                    const detail =
+                      u.perfil === 'Portaria'
+                        ? formatBlocoLabel(u.bloco)
+                        : u.perfil === 'Responsavel'
+                          ? u.especialidade
+                          : 'Todos os blocos';
+                    const isBusy = togglingId === u.id;
+
+                    return (
+                      <tr
+                        key={u.id}
+                        className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
+                      >
+                        <td className="py-3.5 pl-5 pr-3 font-mono tabular-nums text-xs text-slate-500 dark:text-slate-400">
+                          {u.id}
+                        </td>
+                        <td className="py-3.5 px-3 font-medium text-slate-900 dark:text-white whitespace-nowrap">
+                          {u.nome}
+                        </td>
+                        <td className="py-3.5 px-3 font-mono text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                          {u.usuario}
+                        </td>
+                        <td className="py-3.5 px-3 text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                          {u.perfil === 'Responsavel' ? 'Responsável' : u.perfil}
+                        </td>
+                        <td className="py-3.5 px-3 text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                          {detail}
+                        </td>
+                        <td className="py-3.5 px-3 whitespace-nowrap">
+                          {isActive ? (
+                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              Ativo
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                              <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                              Inativo
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-3.5 pl-3 pr-5 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => onOpenEditUser(u)}
+                              title="Editar usuário"
+                              aria-label={`Editar ${u.nome}`}
+                              className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer whitespace-nowrap"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                              Editar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleToggle(u)}
+                              disabled={isBusy || Number(u.id) === Number(currentUserId)}
+                              className="h-8 px-2.5 rounded-md border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+                            >
+                              {isBusy ? '...' : isActive ? 'Desativar' : 'Ativar'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onOpenResetPassword(u)}
+                              title="Redefinir senha"
+                              className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer whitespace-nowrap"
+                            >
+                              <KeyRound className="h-3.5 w-3.5" />
+                              Senha
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onOpenDeleteUser(u)}
+                              disabled={Number(u.id) === Number(currentUserId)}
+                              title={
+                                Number(u.id) === Number(currentUserId)
+                                  ? 'Não é possível excluir o próprio usuário'
+                                  : 'Excluir usuário'
+                              }
+                              aria-label={`Excluir ${u.nome}`}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-red-50 dark:hover:bg-red-950/50 hover:text-red-700 dark:hover:text-red-400 hover:border-red-200 dark:hover:border-red-900/60 transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </section>
     </div>

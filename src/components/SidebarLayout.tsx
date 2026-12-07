@@ -84,6 +84,20 @@ export function SidebarLayout({
       window.removeEventListener('keydown', handleKey);
     };
   }, [bellOpen]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [mobileMenuOpen]);
   const canCreateOrder = user.perfil === 'Administrador' || user.perfil === 'Portaria';
   const isAdmin = user.perfil === 'Administrador';
 
@@ -257,27 +271,27 @@ export function SidebarLayout({
   );
 
   return (
-    <div className="min-h-screen flex bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+    <div className="min-h-dvh flex bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
       {/* Sidebar desktop */}
-      <aside className="hidden lg:block lg:w-64 lg:shrink-0 lg:sticky lg:top-0 lg:h-screen no-print">
+      <aside className="hidden lg:block lg:w-64 lg:shrink-0 lg:sticky lg:top-0 lg:h-dvh no-print">
         {sidebarContent}
       </aside>
 
       {/* Drawer mobile */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex no-print">
+        <div className="fixed inset-0 z-50 lg:hidden flex no-print" role="dialog" aria-modal="true" aria-label="Menu de navegação">
           <div
             className="fixed inset-0 bg-slate-950/50 backdrop-blur-[1px]"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="relative z-10 w-72 max-w-[85vw] h-full">{sidebarContent}</div>
+          <div className="relative z-10 w-72 max-w-[85vw] h-dvh">{sidebarContent}</div>
         </div>
       )}
 
       {/* Área principal */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-30 h-14 lg:h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800 no-print">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="sticky top-0 z-30 h-14 lg:h-16 px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800 no-print">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
@@ -299,7 +313,7 @@ export function SidebarLayout({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* Sininho de notificações em vermelho */}
             <div ref={bellWrapRef} className="relative">
               <button
@@ -312,15 +326,15 @@ export function SidebarLayout({
                 }
                 aria-expanded={bellOpen}
                 title="Notificações de Ordens de Serviço"
-                className={`relative inline-flex h-10 w-10 items-center justify-center rounded-lg border transition-colors cursor-pointer shrink-0 ${
+                className={`relative inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-lg border transition-colors cursor-pointer shrink-0 ${
                   unreadCount > 0
                     ? 'border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-950/80'
                     : 'border-slate-200 dark:border-slate-700 text-red-600/80 dark:text-red-400/80 hover:bg-red-50 dark:hover:bg-red-950/30 hover:text-red-600 dark:hover:text-red-400'
                 }`}
               >
-                <Bell className="h-4.5 w-4.5" />
+                <Bell className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-red-600 text-white font-mono tabular-nums text-[11px] font-bold flex items-center justify-center shadow-xs">
+                  <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] sm:min-w-[20px] sm:h-5 px-1 rounded-full bg-red-600 text-white font-mono tabular-nums text-[10px] sm:text-[11px] font-bold flex items-center justify-center shadow-xs">
                     {unreadCount > 99 ? '99+' : unreadCount}
                   </span>
                 )}
@@ -330,7 +344,7 @@ export function SidebarLayout({
                 <div
                   role="region"
                   aria-label="Central de notificações"
-                  className="absolute right-0 mt-2 w-[calc(100vw-2rem)] sm:w-96 max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl overflow-hidden z-50"
+                  className="fixed inset-x-3 top-[3.75rem] sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-96 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl overflow-hidden z-50"
                 >
                   <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
@@ -428,17 +442,20 @@ export function SidebarLayout({
               <button
                 type="button"
                 onClick={onOpenNewOrder}
-                className="inline-flex items-center gap-1.5 h-10 px-3.5 sm:px-4 rounded-lg bg-blue-700 hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                aria-label="Abrir nova ordem de serviço"
+                className="inline-flex items-center gap-1.5 h-9 sm:h-10 px-2.5 sm:px-4 rounded-lg bg-blue-700 hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 <Plus className="h-4 w-4 shrink-0" />
-                <span>Nova Ordem</span>
+                <span className="sm:hidden">Nova</span>
+                <span className="hidden sm:inline">Nova Ordem</span>
               </button>
             )}
             <button
               type="button"
               onClick={onLogout}
               title="Sair do sistema"
-              className="inline-flex items-center gap-1.5 h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-700 dark:hover:text-red-400 hover:border-red-200 dark:hover:border-red-900/60 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              aria-label="Sair do sistema"
+              className="inline-flex items-center justify-center gap-1.5 h-9 w-9 sm:h-10 sm:w-auto sm:px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-700 dark:hover:text-red-400 hover:border-red-200 dark:hover:border-red-900/60 transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               <LogOut className="h-4 w-4 shrink-0" />
               <span className="hidden sm:inline">Sair</span>
@@ -446,7 +463,7 @@ export function SidebarLayout({
           </div>
         </header>
 
-        <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 pb-20">
+        <main className="flex-1 w-full max-w-[1360px] mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8 pb-[max(5rem,calc(4rem+env(safe-area-inset-bottom)))]">
           {children}
         </main>
       </div>

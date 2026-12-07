@@ -33,7 +33,7 @@ export function LoginView({ onLogin, darkMode, onToggleDarkMode }: LoginViewProp
   }
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-12 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+    <div className="min-h-dvh grid lg:grid-cols-12 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
       {/* Painel editorial / arquitetônico à esquerda (desktop) */}
       <aside className="hidden lg:flex lg:col-span-6 xl:col-span-7 flex-col justify-between p-12 xl:p-16 bg-slate-900 text-white relative overflow-hidden">
         <svg
@@ -64,10 +64,7 @@ export function LoginView({ onLogin, darkMode, onToggleDarkMode }: LoginViewProp
           <p className="text-sm font-medium text-blue-300 mb-4">
             Gestão operacional de ordens de serviço
           </p>
-          <h1
-            className="font-display text-4xl xl:text-5xl font-bold tracking-tight leading-[1.12] text-white"
-            style={{ textWrap: 'balance' }}
-          >
+          <h1 className="font-display text-4xl xl:text-5xl font-bold tracking-tight leading-[1.12] text-white text-balance">
             Portarias, manutenção e administração em sincronia.
           </h1>
           <p className="mt-6 text-base leading-relaxed text-slate-300 max-w-lg">
@@ -80,7 +77,7 @@ export function LoginView({ onLogin, darkMode, onToggleDarkMode }: LoginViewProp
       </aside>
 
       {/* Painel de formulário à direita */}
-      <main className="lg:col-span-6 xl:col-span-5 flex flex-col justify-between p-6 sm:p-10 xl:p-14">
+      <main className="lg:col-span-6 xl:col-span-5 flex flex-col justify-between p-5 sm:p-10 xl:p-14 pb-[max(4.5rem,calc(3.5rem+env(safe-area-inset-bottom)))] sm:pb-16">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5 lg:hidden">
             <img
@@ -131,7 +128,7 @@ export function LoginView({ onLogin, darkMode, onToggleDarkMode }: LoginViewProp
                 onChange={(e) => setUsuario(e.target.value)}
                 placeholder="Digite seu usuário"
                 disabled={loading}
-                className="w-full h-11 px-3.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none transition-colors disabled:opacity-60"
+                className="w-full h-11 px-3.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 text-base sm:text-sm focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none transition-colors disabled:opacity-60"
               />
             </div>
 
@@ -151,7 +148,7 @@ export function LoginView({ onLogin, darkMode, onToggleDarkMode }: LoginViewProp
                   onChange={(e) => setSenha(e.target.value)}
                   placeholder="Digite sua senha"
                   disabled={loading}
-                  className="w-full h-11 pl-3.5 pr-11 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none transition-colors disabled:opacity-60"
+                  className="w-full h-11 pl-3.5 pr-11 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 text-base sm:text-sm focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none transition-colors disabled:opacity-60"
                 />
                 <button
                   type="button"
