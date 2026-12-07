@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manutenção Condomínio - Ordens de Serviço</title>
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#1a73e8">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <style>
+    :root {
+      --primary: #1a73e8;
+      --primary-dark: #1557b0;
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --open-bg: #fef3c7;
+      --open-text: #92400e;
+      --done-bg: #d1fae5;
+      --done-text: #065f46;
+      --danger: #dc2626;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    .hidden { display: none !important; }
+
+    .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .login-card { background: var(--card); padding: 32px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); width: 100%; max-width: 390px; }
+    .login-card h2 { margin: 0 0 8px; color: var(--primary); }
+    .login-card p { margin: 0 0 20px; color: var(--muted); font-size: 14px; }
+
+    header { background: var(--primary); color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    header h1 { margin: 0; font-size: 18px; }
+    .user-info { display: flex; align-items: center; gap: 8px; font-size: 14px; flex-wrap: wrap; }
+    .btn-header { background: rgba(255,255,255,0.2); border: none; color: #fff; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+    .btn-header:hover { background: rgba(255,255,255,0.3); }
+
+    .container { max-width: 1180px; margin: 20px auto; padding: 0 16px; }
+    .card { background: var(--card); border-radius: 10px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 20px; }
+    .card h3 { margin-top: 0; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .kpi { background: var(--card); padding: 14px 16px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); border-left: 4px solid var(--primary); }
+    .kpi.open { border-left-color: #d97706; }
+    .kpi.done { border-left-color: #10b981; }
+    .kpi small { color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; }
+    .kpi div { font-size: 24px; font-weight: 700; margin-top: 4px; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; color: #374151; }
+    input, select, textarea { width: 100%; padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; }
+    textarea { resize: vertical; min-height: 75px; }
+    .btn { background: var(--primary); color: #fff; border: none; padding: 10px 18px; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .btn:hover { background: var(--primary-dark); }
+    .btn-success { background: #10b981; }
+    .btn-success:hover { background: #059669; }
+    .btn-secondary { background: #6b7280; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tab-btn { background: #e5e7eb; border: none; padding: 9px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; color: #374151; }
+    .tab-btn.active { background: var(--primary); color: #fff; }
+
+    .filters-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .filters-bar input, .filters-bar select { width: auto; min-width: 150px; padding: 7px 10px; font-size: 13px; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: #f9fafb; font-weight: 700; color: #374151; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    tr.order-row.status-open { background: #fef9c3; }
+    tr.order-row.status-open:hover { background: #fef08a; }
+    tr.order-row.status-late { background: #fee2e2; }
+    tr.order-row.status-late:hover { background: #fecaca; }
+    tr.order-row.status-done { background: #f3f4f6; color: #4b5563; }
+    tr.order-row.status-done:hover { background: #e5e7eb; }
+    .badge-open { background: #fef08a; color: #854d0e; border: 1px solid #facc15; }
+    .badge-late { background: #fecaca; color: #991b1b; border: 1px solid #f87171; }
+    .badge-done { background: #e5e7eb; color: #374151; border: 1px solid #d1d5db; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 999; }
+    .modal { background: #fff; border-radius: 12px; max-width: 480px; width: 100%; padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); border-top: 6px solid var(--primary); }
+    .modal h3 { margin: 0 0 12px; color: var(--primary); }
+    .modal-details p { margin: 6px 0; font-size: 14px; }
+    .live-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #065f46; background: #d1fae5; padding: 4px 10px; border-radius: 999px; }
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #10b981; animation: pulseLive 1.8s infinite; }
+    @keyframes pulseLive { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+    .toast-box { position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff; padding: 12px 16px; border-radius: 8px; font-size: 13.5px; box-shadow: 0 8px 24px rgba(0,0,0,0.2); z-index: 1000; max-width: 340px; }
+    .modal { max-height: 90vh; overflow-y: auto; }
+
+    @media (max-width: 768px) {
+      header { padding: 12px 16px; }
+      header h1 { font-size: 16px; }
+      .container { margin: 12px auto; padding: 0 12px; }
+      .card { padding: 14px; }
+      .kpi-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      .kpi { padding: 10px; }
+      .kpi div { font-size: 19px; }
+      .grid { grid-template-columns: 1fr; }
+      input, select, textarea { font-size: 16px; min-height: 42px; }
+      .filters-bar { width: 100%; }
+      .filters-bar input, .filters-bar select { width: 100%; min-width: 0; }
+      .os-card-grid { grid-template-columns: 1fr; }
+      /* Tabela vira cards responsivos no celular sem rolagem horizontal */
+      table thead { display: none; }
+      table, tbody, tr.order-row, tr.order-row td { display: block; width: 100%; }
+      tr.order-row { border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 10px; }
+      tr.order-row td { border: none; padding: 4px 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; text-align: right; }
+      tr.order-row td::before { content: attr(data-label); font-weight: 700; color: var(--muted); font-size: 11.5px; text-transform: uppercase; text-align: left; flex-shrink: 0; }
+      .toast-box { left: 12px; right: 12px; bottom: 12px; max-width: none; }
+    }
+    .msg-error { color: var(--danger); font-size: 13px; margin-top: 8px; }
+    tr.order-row { cursor: pointer; transition: background 0.15s; }
+    tr.order-row:hover { background: #eff6ff; }
+    .os-card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .os-card-field { background: #f9fafb; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border); font-size: 13px; }
+    .os-card-field small { display: block; color: var(--muted); font-size: 11px; font-weight: 600; text-transform: uppercase; margin-bottom: 2px; }
+    .os-card-desc { margin-top: 10px; background: #f9fafb; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--border); font-size: 13.5px; }
+    .os-card-desc small { display: block; color: var(--muted); font-size: 11px; font-weight: 600; text-transform: uppercase; margin-bottom: 4px; }
+    .msg-ok { color: #059669; font-size: 13px; margin-top: 8px; font-weight: 600; }
+  </style>
+</head>
+<body>
+
+  <!-- TELA DE LOGIN -->
+  <div id="loginView" class="login-wrap">
+    <div class="login-card">
+      <h2>Manutenção Condomínio</h2>
+      <p>Acesse com seu usuário e senha cadastrados pelo administrador.</p>
+      <div style="margin-bottom:12px;">
+        <label>Usuário</label>
+        <input type="text" id="loginUser" placeholder="Digite seu usuário" onkeydown="if(event.key==='Enter') handleLogin()">
+      </div>
+      <div style="margin-bottom:16px;">
+        <label>Senha</label>
+        <input type="password" id="loginPass" placeholder="Digite sua senha" onkeydown="if(event.key==='Enter') handleLogin()">
+      </div>
+      <button class="btn" style="width:100%;" onclick="handleLogin()">Entrar</button>
+      <div id="loginError" class="msg-error"></div>
+    </div>
+  </div>
+
+  <!-- SISTEMA LOGADO -->
+  <div id="appView" class="hidden">
+    <header>
+      <h1>Sistema de Manutenção</h1>
+      <div class="user-info">
+        <span id="headerUserLabel"></span>
+        <button class="btn-header" onclick="openPassModal()">Alterar Senha</button>
+        <button class="btn-header" onclick="logout()">Sair</button>
+      </div>
+    </header>
+
+    <div class="container">
+      <div class="kpi-grid">
+        <div class="kpi"><small>Total de Ordens</small><div id="kpiTotal">0</div></div>
+        <div class="kpi open"><small>Em Aberto</small><div id="kpiOpen">0</div></div>
+        <div class="kpi done"><small>Executadas</small><div id="kpiDone">0</div></div>
+      </div>
+
+      <div id="adminTabs" class="tabs hidden">
+        <button class="tab-btn active" onclick="switchAdminTab('os')">Ordens de Serviço (Todos os Blocos)</button>
+        <button class="tab-btn" onclick="switchAdminTab('users')">Gerenciar Usuários</button>
+      </div>
+
+      <!-- FORMULÁRIO NOVA OS -->
+      <div id="newOrderSection" class="card hidden">
+        <h3>Abrir Nova Ordem de Serviço</h3>
+        <div class="grid">
+          <div>
+            <label>Bloco</label>
+            <select id="osBloco">
+              <option value="GUARAPARI">GUARAPARI</option>
+              <option value="PARATI">PARATI</option>
+              <option value="CAMBORIU">CAMBORIU</option>
+              <option value="ARARUAMA">ARARUAMA</option>
+              <option value="CENTRAL">CENTRAL</option>
+            </select>
+          </div>
+          <div>
+            <label>Apartamento (Apto)</label>
+            <input type="text" id="osApto" placeholder="Ex: 102">
+          </div>
+          <div>
+            <label>Quem Solicitou</label>
+            <input type="text" id="osSolicitante" placeholder="Nome do morador/solicitante">
+          </div>
+          <div>
+            <label>Data de Execução</label>
+            <input type="date" id="osData">
+          </div>
+          <div>
+            <label>Horário de Execução (HH:MM)</label>
+            <input type="text" id="osHora" maxlength="5" inputmode="numeric" placeholder="Ex: 14:30" oninput="maskTimeInput(this)">
+          </div>
+          <div>
+            <label>Tipo de Serviço</label>
+            <select id="osTipo">
+              <option value="Hidráulica">Hidráulica</option>
+              <option value="Elétrica">Elétrica</option>
+              <option value="Alvenaria">Alvenaria</option>
+              <option value="Outra">Outra</option>
+            </select>
+          </div>
+          <div>
+            <label>Responsável pela Manutenção</label>
+            <select id="osResponsavel"></select>
+          </div>
+          <div>
+            <label>Nome do Porteiro</label>
+            <input type="text" id="osPorteiro" placeholder="Nome do porteiro">
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <label>Descrição do Serviço</label>
+          <textarea id="osDescricao" placeholder="Descreva detalhadamente o problema..."></textarea>
+        </div>
+        <div style="margin-top:14px;">
+          <button class="btn" onclick="submitOrder()">Registrar Ordem de Serviço</button>
+          <div id="osFeedback"></div>
+        </div>
+      </div>
+
+      <!-- LISTA DE ORDENS -->
+      <div id="ordersSection" class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;"><h3 id="ordersTitle" style="border:none; margin:0; padding:0;">Ordens de Serviço</h3><span class="live-pill"><span class="live-dot"></span>Tempo real</span></div>
+          <div class="filters-bar">
+            <input type="text" id="filterSearch" placeholder="Buscar Nº OS, Apto, nome..." oninput="renderOrders()">
+            <select id="filterBlocoAdmin" class="hidden" onchange="loadOrders()">
+              <option value="Todos">Todos os Blocos</option>
+              <option value="GUARAPARI">GUARAPARI</option>
+              <option value="PARATI">PARATI</option>
+              <option value="CAMBORIU">CAMBORIU</option>
+              <option value="ARARUAMA">ARARUAMA</option>
+              <option value="CENTRAL">CENTRAL</option>
+            </select>
+            <select id="filterTipo" onchange="renderOrders()">
+              <option value="Todos">Todos os Tipos</option>
+              <option value="Hidráulica">Hidráulica</option>
+              <option value="Elétrica">Elétrica</option>
+              <option value="Alvenaria">Alvenaria</option>
+              <option value="Outra">Outra</option>
+            </select>
+            <select id="filterStatus" onchange="renderOrders()">
+              <option value="Todos">Todos os Status</option>
+              <option value="Em Aberto">Em Aberto</option>
+              <option value="Executado">Executado</option>
+            </select>
+            <button class="btn btn-sm" onclick="loadOrders()">Atualizar</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Nº OS</th>
+                <th>Abertura</th>
+                <th>Bloco / Apto</th>
+                <th>Solicitante</th>
+                <th>Prev. Execução</th>
+                <th>Tipo / Descrição</th>
+                <th>Responsável / Porteiro</th>
+                <th>Status</th>
+                <th>Ação</th>
+              </tr>
+            </thead>
+            <tbody id="ordersBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- GERENCIAR USUÁRIOS (ADMIN) -->
+      <div id="usersSection" class="card hidden">
+        <h3>Cadastrar Novo Usuário</h3>
+        <div class="grid">
+          <div>
+            <label>Nome Completo</label>
+            <input type="text" id="uNome" placeholder="Ex: João Silva">
+          </div>
+          <div>
+            <label>Usuário (Login)</label>
+            <input type="text" id="uLogin" placeholder="Ex: portaria_GUARAPARI">
+          </div>
+          <div>
+            <label>Senha</label>
+            <input type="password" id="uSenha" placeholder="Senha de acesso">
+          </div>
+          <div>
+            <label>Perfil</label>
+            <select id="uPerfil" onchange="toggleUserFields()">
+              <option value="Portaria">Portaria (Bloco)</option>
+              <option value="Responsavel">Responsável (Manutenção)</option>
+              <option value="Administrador">Administrador</option>
+            </select>
+          </div>
+          <div id="uBlocoWrap">
+            <label>Bloco da Portaria</label>
+            <select id="uBloco">
+              <option value="GUARAPARI">GUARAPARI</option>
+              <option value="PARATI">PARATI</option>
+              <option value="CAMBORIU">CAMBORIU</option>
+              <option value="ARARUAMA">ARARUAMA</option>
+              <option value="CENTRAL">CENTRAL</option>
+            </select>
+          </div>
+          <div id="uEspWrap" class="hidden">
+            <label>Especialidade</label>
+            <select id="uEsp">
+              <option value="Encanador">Encanador</option>
+              <option value="Elétrica">Elétrica</option>
+              <option value="Diversos">Diversos</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:14px;">
+          <button class="btn" onclick="submitUser()">Cadastrar Usuário</button>
+          <div id="userFeedback"></div>
+        </div>
+
+        <h3 style="margin-top:28px;">Usuários Cadastrados</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Nome</th>
+                <th>Usuário</th>
+                <th>Perfil</th>
+                <th>Bloco / Especialidade</th>
+                <th>Ativo</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="usersBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CARD DETALHES DA OS -->
+  <div id="detailModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeDetailModal()">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <h3 id="detailTitle" style="margin:0;">Ordem de Serviço</h3>
+        <span id="detailBadge"></span>
+      </div>
+      <div id="detailBody"></div>
+      <div style="margin-top:18px; display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">
+        <button class="btn hidden" id="btnDetailEdit">Editar</button>
+        <button class="btn hidden" style="background:var(--danger);" id="btnDetailDelete">Excluir</button>
+        <button class="btn btn-success hidden" id="btnDetailBaixa">Dar Baixa</button>
+        <button class="btn btn-secondary" onclick="closeDetailModal()">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EDITAR OS -->
+  <div id="editModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeEditModal()">
+    <div class="modal" style="max-width:560px;">
+      <h3 id="editModalTitle">Editar Ordem de Serviço</h3>
+      <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px;">
+        <div>
+          <label>Bloco</label>
+          <select id="editBloco">
+            <option value="GUARAPARI">GUARAPARI</option>
+            <option value="PARATI">PARATI</option>
+            <option value="CAMBORIU">CAMBORIU</option>
+            <option value="ARARUAMA">ARARUAMA</option>
+            <option value="CENTRAL">CENTRAL</option>
+          </select>
+        </div>
+        <div>
+          <label>Apartamento</label>
+          <input type="text" id="editApto">
+        </div>
+        <div>
+          <label>Solicitante</label>
+          <input type="text" id="editSolicitante">
+        </div>
+        <div>
+          <label>Data de Execução</label>
+          <input type="date" id="editData">
+        </div>
+        <div>
+          <label>Horário (HH:MM)</label>
+          <input type="text" id="editHora" maxlength="5" inputmode="numeric" placeholder="HH:MM" oninput="maskTimeInput(this)">
+        </div>
+        <div>
+          <label>Tipo de Serviço</label>
+          <select id="editTipo">
+            <option value="Hidráulica">Hidráulica</option>
+            <option value="Elétrica">Elétrica</option>
+            <option value="Alvenaria">Alvenaria</option>
+            <option value="Outra">Outra</option>
+          </select>
+        </div>
+        <div>
+          <label>Responsável</label>
+          <select id="editResponsavel"></select>
+        </div>
+        <div>
+          <label>Porteiro</label>
+          <input type="text" id="editPorteiro">
+        </div>
+      </div>
+      <div style="margin-top:10px;">
+        <label>Descrição do Serviço</label>
+        <textarea id="editDescricao"></textarea>
+      </div>
+      <div id="editFeedback"></div>
+      <div style="margin-top:16px; display:flex; gap:8px; justify-content:flex-end;">
+        <button class="btn btn-secondary" onclick="closeEditModal()">Cancelar</button>
+        <button class="btn" onclick="submitEditOrder()">Salvar Alterações</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CONFIRMAR EXCLUSÃO -->
+  <div id="deleteModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeDeleteModal()">
+    <div class="modal">
+      <h3 style="color:var(--danger);">Excluir Ordem de Serviço</h3>
+      <p id="deleteText" style="font-size:14px;"></p>
+      <div style="margin-top:18px; display:flex; gap:8px; justify-content:flex-end;">
+        <button class="btn btn-secondary" onclick="closeDeleteModal()">Cancelar</button>
+        <button class="btn" style="background:var(--danger);" onclick="confirmDeleteOrder()">Excluir Definitivamente</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL NOVA ORDEM -->
+  <div id="notifyModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3>Nova Ordem de Serviço Recebida!</h3><p style='margin:0 0 10px; font-size:13px; color:var(--muted);'>Uma nova solicitação foi aberta pela portaria para você:</p>
+      <div id="notifyContent" class="modal-details"></div>
+      <div style="margin-top:18px; text-align:right;">
+        <button class="btn" onclick="closeNotifyModal()">Ciente</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ALTERAR SENHA -->
+  <div id="passModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3>Alterar Minha Senha</h3>
+      <div style="margin-bottom:10px;">
+        <label>Senha Atual</label>
+        <input type="password" id="currPass">
+      </div>
+      <div style="margin-bottom:10px;">
+        <label>Nova Senha</label>
+        <input type="password" id="newPass">
+      </div>
+      <div id="passFeedback"></div>
+      <div style="margin-top:16px; display:flex; gap:8px; justify-content:flex-end;">
+        <button class="btn btn-secondary" onclick="closePassModal()">Cancelar</button>
+        <button class="btn" onclick="submitChangePassword()">Salvar Nova Senha</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastBox" class="toast-box hidden"></div>
+
+  <script>
+    // =========================================================================
+    // COLE ABAIXO A URL DO SEU APP DA WEB GERADA NO GOOGLE APPS SCRIPT:
+    // =========================================================================
+    const API_URL = 'https://script.google.com/macros/s/AKfycbx_rmTpLjiYaKTEd0oszErYQKOOHIN6o7bJhFC4wm3iJdNswMPuXzSaPwnu0aDbbUig/exec';
+
+    let sharedAudioCtx = null;
+    let activeAlarmTimer = null;
+    let activeAlarmStopTimeout = null;
+
+    document.addEventListener('click', unlockAudio, { passive: true });
+    document.addEventListener('touchstart', unlockAudio, { passive: true });
+
+    function unlockAudio() {
+      try {
+        if (!sharedAudioCtx) {
+          sharedAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (sharedAudioCtx.state === 'suspended') {
+          sharedAudioCtx.resume();
+        }
+      } catch (e) {}
+    }
+
+    function stopAlarm() {
+      if (activeAlarmTimer) { clearInterval(activeAlarmTimer); activeAlarmTimer = null; }
+      if (activeAlarmStopTimeout) { clearTimeout(activeAlarmStopTimeout); activeAlarmStopTimeout = null; }
+    }
+
+    function playSingleLoudBeep() {
+      try {
+        unlockAudio();
+        if (!sharedAudioCtx) return;
+        const osc = sharedAudioCtx.createOscillator();
+        const gain = sharedAudioCtx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(1100, sharedAudioCtx.currentTime);
+        gain.gain.setValueAtTime(0.85, sharedAudioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.05, sharedAudioCtx.currentTime + 0.22);
+        osc.connect(gain);
+        gain.connect(sharedAudioCtx.destination);
+        osc.start();
+        osc.stop(sharedAudioCtx.currentTime + 0.24);
+      } catch (e) {}
+    }
+
+    function playAlarm5Seconds() {
+      stopAlarm();
+      playSingleLoudBeep();
+      activeAlarmTimer = setInterval(playSingleLoudBeep, 420);
+      activeAlarmStopTimeout = setTimeout(stopAlarm, 5000);
+    }
+
+    function maskTimeInput(input) {
+      let v = input.value.replace(/\D/g, '').slice(0, 4);
+      if (v.length >= 3) {
+        v = v.slice(0, 2) + ':' + v.slice(2);
+      }
+      input.value = v;
+    }
+
+    function isValidTime(hhmm) {
+      if (!/^\d{2}:\d{2}$/.test(hhmm)) return false;
+      const [h, m] = hhmm.split(':').map(Number);
+      return h >= 0 && h <= 23 && m >= 0 && m <= 59;
+    }
+
+    function toBrDateTime(isoDate, hhmm) {
+      if (!isoDate || !hhmm) return '';
+      const [y, m, d] = isoDate.split('-');
+      return `${d}/${m}/${y} ${hhmm}`;
+    }
+
+    function parseToDateAndTime(str) {
+      if (!str) return { date: '', time: '' };
+      const br = String(str).match(/^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}:\d{2})/);
+      if (br) return { date: `${br[3]}-${br[2]}-${br[1]}`, time: br[4] };
+      const iso = String(str).match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}:\d{2})/);
+      if (iso) return { date: `${iso[1]}-${iso[2]}-${iso[3]}`, time: iso[4] };
+      return { date: '', time: '' };
+    }
+
+    function formatPtBrDateTime(val, withSeconds) {
+      if (!val) return '';
+      let s = String(val).trim();
+      if (/^\d{2}\/\d{2}\/\d{4}/.test(s)) {
+        return s.replace(/\s*GMT.*$/i, '').trim();
+      }
+      const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}:\d{2})(?::(\d{2}))?/);
+      if (iso) {
+        const sec = withSeconds && iso[5] ? ':' + iso[5] : '';
+        return `${iso[3]}/${iso[2]}/${iso[1]} ${iso[4]}${sec}`;
+      }
+      if (s.includes('GMT') || s.includes('Hora') || s.includes('Standard Time')) {
+        const d = new Date(s);
+        if (!isNaN(d.getTime())) {
+          const pad = n => String(n).padStart(2, '0');
+          const base = `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+          return withSeconds ? `${base}:${pad(d.getSeconds())}` : base;
+        }
+        s = s.replace(/\s*GMT.*$/i, '').trim();
+      }
+      return s;
+    }
+
+    function parseBrOrIsoToDateObj(str) {
+      if (!str) return null;
+      const s = String(str).trim();
+      const br = s.match(/^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2})(?::(\d{2}))?/);
+      if (br) {
+        return new Date(Number(br[3]), Number(br[2]) - 1, Number(br[1]), Number(br[4]), Number(br[5]), Number(br[6] || 0));
+      }
+      const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?/);
+      if (iso) {
+        return new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]), Number(iso[4]), Number(iso[5]), Number(iso[6] || 0));
+      }
+      return null;
+    }
+
+    function isOrderLate(o) {
+      if (o.status === 'Executado') return false;
+      const execDate = parseBrOrIsoToDateObj(o.dataExecucao);
+      if (!execDate) return false;
+      return execDate.getTime() < Date.now();
+    }
+
+    let currentUser = null;
+    let cachedOrders = [];
+    let knownOpenOrderIds = new Set();
+    let knownOrderStatuses = {};
+    let pollTimer = null;
+
+    async function callApi(action, data = {}) {
+      if (!API_URL || API_URL.includes('COLE_AQUI')) {
+        throw new Error('Configure a constante API_URL no arquivo index.html antes de publicar.');
+      }
+      const response = await fetch(API_URL, {
+        method: 'POST',
+        body: JSON.stringify({ action, ...data })
+      });
+      if (!response.ok) throw new Error('Erro de comunicação com o servidor.');
+      return await response.json();
+    }
+
+    async function handleLogin() {
+      unlockAudio();
+      const u = document.getElementById('loginUser').value;
+      const p = document.getElementById('loginPass').value;
+      document.getElementById('loginError').innerText = 'Verificando...';
+
+      try {
+        const res = await callApi('loginUser', { usuario: u, senha: p });
+        if (!res.success) {
+          document.getElementById('loginError').innerText = res.message;
+          return;
+        }
+        currentUser = res.user;
+        document.getElementById('loginError').innerText = '';
+        initSession();
+      } catch (err) {
+        document.getElementById('loginError').innerText = err.message;
+      }
+    }
+
+    function initSession() {
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('appView').classList.remove('hidden');
+
+      let roleDesc = currentUser.perfil;
+      if (currentUser.perfil === 'Portaria') roleDesc += ` - ${currentUser.bloco}`;
+      if (currentUser.perfil === 'Responsavel') roleDesc += ` (${currentUser.especialidade})`;
+      document.getElementById('headerUserLabel').innerText = `${currentUser.nome} | ${roleDesc}`;
+
+      document.getElementById('adminTabs').classList.add('hidden');
+      document.getElementById('newOrderSection').classList.add('hidden');
+      document.getElementById('filterBlocoAdmin').classList.add('hidden');
+      document.getElementById('usersSection').classList.add('hidden');
+      document.getElementById('ordersSection').classList.remove('hidden');
+
+      if (currentUser.perfil === 'Administrador') {
+        document.getElementById('adminTabs').classList.remove('hidden');
+        document.getElementById('newOrderSection').classList.remove('hidden');
+        document.getElementById('filterBlocoAdmin').classList.remove('hidden');
+        document.getElementById('osBloco').disabled = false;
+        document.getElementById('ordersTitle').innerText = 'Painel Geral de Ordens';
+        loadResponsaveis();
+      } else if (currentUser.perfil === 'Portaria') {
+        document.getElementById('newOrderSection').classList.remove('hidden');
+        document.getElementById('osBloco').value = currentUser.bloco;
+        document.getElementById('osBloco').disabled = true;
+        document.getElementById('osPorteiro').value = currentUser.nome;
+        document.getElementById('ordersTitle').innerText = `Histórico - ${currentUser.bloco}`;
+        loadResponsaveis();
+      } else if (currentUser.perfil === 'Responsavel') {
+        document.getElementById('ordersTitle').innerText = 'Minha Lista de Execução';
+      }
+
+      startPolling();
+      loadOrders(true);
+    }
+
+    function logout() {
+      if (pollTimer) clearInterval(pollTimer);
+      currentUser = null;
+      cachedOrders = [];
+      knownOpenOrderIds.clear();
+      knownOrderStatuses = {};
+      document.getElementById('loginPass').value = '';
+      document.getElementById('appView').classList.add('hidden');
+      document.getElementById('loginView').classList.remove('hidden');
+    }
+
+    async function loadResponsaveis() {
+      try {
+        const res = await callApi('getResponsaveis');
+        const list = res.list || [];
+        const sel = document.getElementById('osResponsavel');
+        sel.innerHTML = '';
+        if (list.length === 0) {
+          sel.innerHTML = '<option value="">Nenhum responsável cadastrado</option>';
+          return;
+        }
+        list.forEach(r => {
+          const opt = document.createElement('option');
+          opt.value = r.usuario;
+          opt.dataset.nome = r.nome;
+          opt.text = `${r.nome} (${r.especialidade})`;
+          sel.appendChild(opt);
+        });
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function submitOrder() {
+      const selResp = document.getElementById('osResponsavel');
+      const selectedOpt = selResp.options[selResp.selectedIndex];
+      const payload = {
+        bloco: document.getElementById('osBloco').value,
+        apartamento: document.getElementById('osApto').value,
+        solicitante: document.getElementById('osSolicitante').value,
+        dataHoraExecucao: toBrDateTime(document.getElementById('osData').value, document.getElementById('osHora').value),
+        tipoServico: document.getElementById('osTipo').value,
+        usuarioResponsavel: selResp.value,
+        nomeResponsavel: selectedOpt ? selectedOpt.dataset.nome : '',
+        nomePorteiro: document.getElementById('osPorteiro').value,
+        descricao: document.getElementById('osDescricao').value
+      };
+
+      if (!document.getElementById('osData').value || !isValidTime(document.getElementById('osHora').value)) {
+        document.getElementById('osFeedback').innerHTML = '<span class="msg-error">Informe uma data e um horário válido (HH:MM).</span>';
+        return;
+      }
+      if (!payload.apartamento || !payload.solicitante || !payload.dataHoraExecucao || !payload.usuarioResponsavel || !payload.nomePorteiro || !payload.descricao) {
+        document.getElementById('osFeedback').innerHTML = '<span class="msg-error">Preencha todos os campos obrigatórios.</span>';
+        return;
+      }
+
+      document.getElementById('osFeedback').innerHTML = 'Salvando...';
+      try {
+        const res = await callApi('createOrder', { orderData: payload, currentUser });
+        if (res.success) {
+          document.getElementById('osFeedback').innerHTML = `<span class="msg-ok">${res.message}</span>`;
+          document.getElementById('osApto').value = '';
+          document.getElementById('osSolicitante').value = '';
+          document.getElementById('osDescricao').value = '';
+          loadOrders();
+        } else {
+          document.getElementById('osFeedback').innerHTML = `<span class="msg-error">${res.message}</span>`;
+        }
+      } catch (err) {
+        document.getElementById('osFeedback').innerHTML = `<span class="msg-error">${err.message}</span>`;
+      }
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      box.innerText = msg;
+      box.classList.remove('hidden');
+      setTimeout(() => box.classList.add('hidden'), 4500);
+    }
+
+    async function loadOrders(isInitial = false) {
+      if (!currentUser) return;
+      const filtroBloco = currentUser.perfil === 'Administrador' ? document.getElementById('filterBlocoAdmin').value : null;
+      try {
+        const res = await callApi('getOrders', { currentUser, filtroBloco });
+        const orders = res.orders || [];
+
+        if (isInitial) {
+          knownOpenOrderIds.clear();
+          knownOrderStatuses = {};
+          orders.forEach(o => {
+            knownOrderStatuses[o.numeroOS] = o.status;
+            if (o.status === 'Em Aberto') knownOpenOrderIds.add(o.numeroOS);
+          });
+        } else {
+          if (currentUser.perfil === 'Responsavel') {
+            const novas = orders.filter(o => o.status === 'Em Aberto' && !knownOpenOrderIds.has(o.numeroOS));
+            if (novas.length > 0) {
+              novas.forEach(o => knownOpenOrderIds.add(o.numeroOS));
+              showNewOrderAlert(novas[0]);
+            }
+          }
+          orders.forEach(o => {
+            const prev = knownOrderStatuses[o.numeroOS];
+            if (!prev && currentUser.perfil !== 'Responsavel') {
+              showToast(`Nova ordem registrada: ${o.numeroOS} (${o.bloco})`);
+            } else if (prev === 'Em Aberto' && o.status === 'Executado') {
+              playAlarm5Seconds();
+              showToast(`${o.numeroOS} foi concluída por ${o.nomeResponsavel}!`);
+            }
+            knownOrderStatuses[o.numeroOS] = o.status;
+          });
+        }
+
+        cachedOrders = orders;
+        renderOrders();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function renderOrders() {
+      const statusFilter = document.getElementById('filterStatus').value;
+      const tipoFilter = document.getElementById('filterTipo').value;
+      const query = document.getElementById('filterSearch').value.trim().toLowerCase();
+
+      document.getElementById('kpiTotal').innerText = cachedOrders.length;
+      document.getElementById('kpiOpen').innerText = cachedOrders.filter(o => o.status === 'Em Aberto').length;
+      document.getElementById('kpiDone').innerText = cachedOrders.filter(o => o.status === 'Executado').length;
+
+      const tbody = document.getElementById('ordersBody');
+      tbody.innerHTML = '';
+
+      const filtered = cachedOrders.filter(o => {
+        const matchStatus = statusFilter === 'Todos' || o.status === statusFilter;
+        const matchTipo = tipoFilter === 'Todos' || o.tipoServico === tipoFilter;
+        const matchQuery = !query || [o.numeroOS, o.apartamento, o.solicitante, o.descricao, o.nomeResponsavel, o.bloco]
+          .some(v => v.toLowerCase().includes(query));
+        return matchStatus && matchTipo && matchQuery;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; color:#6b7280;">Nenhuma ordem encontrada.</td></tr>';
+        return;
+      }
+
+      filtered.forEach(o => {
+        const isDone = o.status === 'Executado';
+        const isLate = isOrderLate(o);
+        const badge = isDone
+          ? `<span class="badge badge-done">Executado</span><br><small>${formatPtBrDateTime(o.dataConclusao, true)}</small>`
+          : (isLate
+              ? `<span class="badge badge-late">Atrasado</span>`
+              : `<span class="badge badge-open">Em Aberto</span>`);
+
+        const canComplete = !isDone && (currentUser.perfil === 'Responsavel' || currentUser.perfil === 'Administrador');
+        const canManage = currentUser.perfil === 'Portaria' || currentUser.perfil === 'Administrador';
+        let btns = [];
+        if (canComplete) btns.push(`<button class="btn btn-success btn-sm" onclick="event.stopPropagation(); darBaixa('${o.numeroOS}')">Dar Baixa</button>`);
+        if (canManage) {
+          btns.push(`<button class="btn btn-sm" onclick="event.stopPropagation(); openEditModal('${o.numeroOS}')">Editar</button>`);
+          btns.push(`<button class="btn btn-sm" style="background:var(--danger);" onclick="event.stopPropagation(); openDeleteModal('${o.numeroOS}')">Excluir</button>`);
+        }
+        const actionBtn = btns.length ? `<div style="display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end;">${btns.join('')}</div>` : '-';
+
+        const tr = document.createElement('tr');
+        tr.className = 'order-row ' + (isDone ? 'status-done' : (isLate ? 'status-late' : 'status-open'));
+        tr.title = 'Clique para abrir os detalhes em card';
+        tr.onclick = () => openDetailModal(o.numeroOS);
+        tr.innerHTML = `
+          <td data-label="Nº OS"><strong>${o.numeroOS}</strong></td>
+          <td data-label="Abertura">${formatPtBrDateTime(o.dataAbertura, true)}</td>
+          <td data-label="Bloco / Apto"><span><strong>${o.bloco}</strong><br>Apto ${o.apartamento}</span></td>
+          <td data-label="Solicitante">${o.solicitante}</td>
+          <td data-label="Execução">${formatPtBrDateTime(o.dataExecucao, false)}</td>
+          <td data-label="Serviço"><span><strong>${o.tipoServico}</strong><br>${o.descricao}</span></td>
+          <td data-label="Equipe"><span>Resp: ${o.nomeResponsavel}<br><small>Porteiro: ${o.nomePorteiro}</small></span></td>
+          <td data-label="Status"><span>${badge}</span></td>
+          <td data-label="Ação">${actionBtn}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function darBaixa(numeroOS) {
+      if (!confirm(`Confirmar conclusão da ordem ${numeroOS}?`)) return;
+      const res = await callApi('completeOrder', { numeroOS, currentUser });
+      if (res.success) loadOrders();
+      else alert(res.message);
+    }
+
+    function startPolling() {
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(() => {
+        if (currentUser) loadOrders(false);
+      }, 5000);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && currentUser) loadOrders(false);
+    });
+
+    function playBeep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.1, ctx.currentTime);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.25);
+      } catch (e) {}
+    }
+
+    function openDetailModal(numeroOS) {
+      const o = cachedOrders.find(x => x.numeroOS === numeroOS);
+      if (!o) return;
+      const isDone = o.status === 'Executado';
+      document.getElementById('detailTitle').innerText = o.numeroOS;
+      const isLate = isOrderLate(o);
+      document.getElementById('detailBadge').innerHTML = isDone
+        ? '<span class="badge badge-done">Executado</span>'
+        : (isLate ? '<span class="badge badge-late">Atrasado</span>' : '<span class="badge badge-open">Em Aberto</span>');
+
+      document.getElementById('detailBody').innerHTML = `
+        <div class="os-card-grid">
+          <div class="os-card-field"><small>Bloco / Apto</small><strong>${o.bloco}</strong> - Apto ${o.apartamento}</div>
+          <div class="os-card-field"><small>Tipo de Serviço</small><strong>${o.tipoServico}</strong></div>
+          <div class="os-card-field"><small>Abertura</small>${formatPtBrDateTime(o.dataAbertura, true)}</div>
+          <div class="os-card-field"><small>Prev. Execução</small>${formatPtBrDateTime(o.dataExecucao, false)}</div>
+          <div class="os-card-field"><small>Solicitante</small>${o.solicitante}</div>
+          <div class="os-card-field"><small>Responsável</small>${o.nomeResponsavel}</div>
+          <div class="os-card-field"><small>Porteiro</small>${o.nomePorteiro}</div>
+          <div class="os-card-field"><small>Conclusão</small>${isDone ? o.dataConclusao : 'Aguardando execução'}</div>
+        </div>
+        <div class="os-card-desc"><small>Descrição do Serviço</small>${o.descricao}</div>
+      `;
+
+      const canManage = currentUser.perfil === 'Portaria' || currentUser.perfil === 'Administrador';
+      const btnEdit = document.getElementById('btnDetailEdit');
+      const btnDel = document.getElementById('btnDetailDelete');
+      btnEdit.classList.toggle('hidden', !canManage);
+      btnDel.classList.toggle('hidden', !canManage);
+      btnEdit.onclick = () => { closeDetailModal(); openEditModal(o.numeroOS); };
+      btnDel.onclick = () => { closeDetailModal(); openDeleteModal(o.numeroOS); };
+
+      const btnBaixa = document.getElementById('btnDetailBaixa');
+      const canComplete = !isDone && (currentUser.perfil === 'Responsavel' || currentUser.perfil === 'Administrador');
+      btnBaixa.classList.toggle('hidden', !canComplete);
+      btnBaixa.onclick = () => {
+        closeDetailModal();
+        darBaixa(o.numeroOS);
+      };
+      document.getElementById('detailModal').classList.remove('hidden');
+    }
+
+    let editingOS = null;
+    let deletingOS = null;
+
+    function openEditModal(numeroOS) {
+      const o = cachedOrders.find(x => x.numeroOS === numeroOS);
+      if (!o) return;
+      editingOS = o.numeroOS;
+      document.getElementById('editModalTitle').innerText = `Editar ${o.numeroOS}`;
+      document.getElementById('editBloco').value = o.bloco;
+      document.getElementById('editBloco').disabled = (currentUser.perfil === 'Portaria');
+      document.getElementById('editApto').value = o.apartamento;
+      document.getElementById('editSolicitante').value = o.solicitante;
+      const parsedDt = parseToDateAndTime(o.dataExecucao);
+      document.getElementById('editData').value = parsedDt.date;
+      document.getElementById('editHora').value = parsedDt.time;
+      document.getElementById('editTipo').value = o.tipoServico;
+      document.getElementById('editPorteiro').value = o.nomePorteiro;
+      document.getElementById('editDescricao').value = o.descricao;
+      document.getElementById('editFeedback').innerHTML = '';
+
+      const srcSel = document.getElementById('osResponsavel');
+      const editSel = document.getElementById('editResponsavel');
+      editSel.innerHTML = srcSel.innerHTML;
+      editSel.value = o.usuarioResponsavel;
+
+      document.getElementById('editModal').classList.remove('hidden');
+    }
+
+    function closeEditModal() {
+      document.getElementById('editModal').classList.add('hidden');
+      editingOS = null;
+    }
+
+    async function submitEditOrder() {
+      const selResp = document.getElementById('editResponsavel');
+      const opt = selResp.options[selResp.selectedIndex];
+      const payload = {
+        numeroOS: editingOS,
+        bloco: document.getElementById('editBloco').value,
+        apartamento: document.getElementById('editApto').value,
+        solicitante: document.getElementById('editSolicitante').value,
+        dataHoraExecucao: toBrDateTime(document.getElementById('editData').value, document.getElementById('editHora').value),
+        tipoServico: document.getElementById('editTipo').value,
+        usuarioResponsavel: selResp.value,
+        nomeResponsavel: opt ? opt.dataset.nome : '',
+        nomePorteiro: document.getElementById('editPorteiro').value,
+        descricao: document.getElementById('editDescricao').value
+      };
+      if (!document.getElementById('editData').value || !isValidTime(document.getElementById('editHora').value)) {
+        document.getElementById('editFeedback').innerHTML = '<span class="msg-error">Informe uma data e um horário válido (HH:MM).</span>';
+        return;
+      }
+      if (!payload.apartamento || !payload.solicitante || !payload.dataHoraExecucao || !payload.usuarioResponsavel || !payload.nomePorteiro || !payload.descricao) {
+        document.getElementById('editFeedback').innerHTML = '<span class="msg-error">Preencha todos os campos obrigatórios.</span>';
+        return;
+      }
+      document.getElementById('editFeedback').innerHTML = 'Salvando...';
+      try {
+        const res = await callApi('editOrder', { orderData: payload, currentUser });
+        if (res.success) {
+          closeEditModal();
+          showToast(res.message);
+          loadOrders(false);
+        } else {
+          document.getElementById('editFeedback').innerHTML = `<span class="msg-error">${res.message}</span>`;
+        }
+      } catch (err) {
+        document.getElementById('editFeedback').innerHTML = `<span class="msg-error">${err.message}</span>`;
+      }
+    }
+
+    function openDeleteModal(numeroOS) {
+      deletingOS = numeroOS;
+      document.getElementById('deleteText').innerText = `Tem certeza que deseja excluir a ordem ${numeroOS}? Esta ação removerá o registro da planilha.`;
+      document.getElementById('deleteModal').classList.remove('hidden');
+    }
+
+    function closeDeleteModal() {
+      document.getElementById('deleteModal').classList.add('hidden');
+      deletingOS = null;
+    }
+
+    async function confirmDeleteOrder() {
+      if (!deletingOS) return;
+      try {
+        const res = await callApi('deleteOrder', { numeroOS: deletingOS, currentUser });
+        closeDeleteModal();
+        if (res.success) {
+          showToast(res.message);
+          loadOrders(false);
+        } else {
+          showToast(res.message);
+        }
+      } catch (err) {
+        closeDeleteModal();
+        showToast(err.message);
+      }
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detailModal').classList.add('hidden');
+    }
+
+    function showNewOrderModal(o) {
+      playAlarm5Seconds();
+      document.getElementById('notifyContent').innerHTML = `
+        <p><strong>Número da OS:</strong> ${o.numeroOS}</p>
+        <p><strong>Bloco / Apto:</strong> ${o.bloco} - Apto ${o.apartamento}</p>
+        <p><strong>Abertura:</strong> ${formatPtBrDateTime(o.dataAbertura, true)}</p>
+        <p><strong>Solicitante:</strong> ${o.solicitante}</p>
+        <p><strong>Data/Hora Prevista:</strong> ${formatPtBrDateTime(o.dataExecucao, false)}</p>
+        <p><strong>Tipo de Serviço:</strong> ${o.tipoServico}</p>
+        <p><strong>Descrição:</strong> ${o.descricao}</p>
+        <p><strong>Porteiro:</strong> ${o.nomePorteiro}</p>
+      `;
+      document.getElementById('notifyModal').classList.remove('hidden');
+    }
+
+    function showNewOrderAlert(o) { showNewOrderModal(o); }
+
+    function closeNotifyModal() {
+      stopAlarm();
+      document.getElementById('notifyModal').classList.add('hidden');
+    }
+
+    function openPassModal() {
+      document.getElementById('currPass').value = '';
+      document.getElementById('newPass').value = '';
+      document.getElementById('passFeedback').innerHTML = '';
+      document.getElementById('passModal').classList.remove('hidden');
+    }
+
+    function closePassModal() {
+      document.getElementById('passModal').classList.add('hidden');
+    }
+
+    async function submitChangePassword() {
+      const curr = document.getElementById('currPass').value;
+      const next = document.getElementById('newPass').value;
+      const res = await callApi('changeMyPassword', { currentPass: curr, newPass: next, currentUser });
+      document.getElementById('passFeedback').innerHTML = res.success
+        ? `<span class="msg-ok">${res.message}</span>`
+        : `<span class="msg-error">${res.message}</span>`;
+      if (res.success) setTimeout(closePassModal, 1200);
+    }
+
+    function switchAdminTab(tab) {
+      const btns = document.querySelectorAll('.tab-btn');
+      btns.forEach(b => b.classList.remove('active'));
+      if (tab === 'os') {
+        btns[0].classList.add('active');
+        document.getElementById('newOrderSection').classList.remove('hidden');
+        document.getElementById('ordersSection').classList.remove('hidden');
+        document.getElementById('usersSection').classList.add('hidden');
+      } else {
+        btns[1].classList.add('active');
+        document.getElementById('newOrderSection').classList.add('hidden');
+        document.getElementById('ordersSection').classList.add('hidden');
+        document.getElementById('usersSection').classList.remove('hidden');
+        loadUsers();
+      }
+    }
+
+    function toggleUserFields() {
+      const p = document.getElementById('uPerfil').value;
+      document.getElementById('uBlocoWrap').classList.toggle('hidden', p !== 'Portaria');
+      document.getElementById('uEspWrap').classList.toggle('hidden', p !== 'Responsavel');
+    }
+
+    async function submitUser() {
+      const payload = {
+        nome: document.getElementById('uNome').value,
+        usuario: document.getElementById('uLogin').value,
+        senha: document.getElementById('uSenha').value,
+        perfil: document.getElementById('uPerfil').value,
+        bloco: document.getElementById('uBloco').value,
+        especialidade: document.getElementById('uEsp').value
+      };
+      if (!payload.nome || !payload.usuario || !payload.senha) {
+        document.getElementById('userFeedback').innerHTML = '<span class="msg-error">Preencha nome, usuário e senha.</span>';
+        return;
+      }
+      const res = await callApi('saveUser', { payload, adminUser: currentUser });
+      if (res.success) {
+        document.getElementById('userFeedback').innerHTML = `<span class="msg-ok">${res.message}</span>`;
+        document.getElementById('uNome').value = '';
+        document.getElementById('uLogin').value = '';
+        document.getElementById('uSenha').value = '';
+        loadUsers();
+        loadResponsaveis();
+      } else {
+        document.getElementById('userFeedback').innerHTML = `<span class="msg-error">${res.message}</span>`;
+      }
+    }
+
+    async function loadUsers() {
+      const res = await callApi('getUsers', { adminUser: currentUser });
+      const users = res.users || [];
+      const tbody = document.getElementById('usersBody');
+      tbody.innerHTML = '';
+      users.forEach(u => {
+        const info = u.perfil === 'Portaria' ? u.bloco : (u.perfil === 'Responsavel' ? u.especialidade : 'Todos');
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${u.id}</td>
+          <td>${u.nome}</td>
+          <td>${u.usuario}</td>
+          <td>${u.perfil}</td>
+          <td>${info}</td>
+          <td>${u.ativo}</td>
+          <td style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-sm" onclick="toggleUser(${u.id})">${u.ativo === 'Sim' ? 'Desativar' : 'Ativar'}</button>
+            <button class="btn btn-secondary btn-sm" onclick="resetPass(${u.id}, '${u.usuario}')">Redefinir Senha</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function toggleUser(id) {
+      await callApi('toggleUserStatus', { userId: id, adminUser: currentUser });
+      loadUsers();
+    }
+
+    async function resetPass(id, usuario) {
+      const nova = prompt(`Digite a nova senha para o usuário "${usuario}":`);
+      if (!nova) return;
+      const res = await callApi('resetUserPassword', { userId: id, newPass: nova, adminUser: currentUser });
+      alert(res.message);
+    }
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

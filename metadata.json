@@ -1,0 +1,6 @@
+{
+  "name": "Manutenção Condomínio — Ordens de Serviço",
+  "description": "Sistema de gestão de ordens de serviço para portarias, equipe de manutenção e administração condominial.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
