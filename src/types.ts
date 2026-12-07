@@ -16,12 +16,14 @@ export const TIPOS_SERVICO = [
   'Hidráulica',
   'Elétrica',
   'Alvenaria',
-  'Outra',
+  'Jardim',
+  'Diversos',
 ] as const;
 
 export const ESPECIALIDADES = [
   'Encanador',
   'Elétrica',
+  'Jardineiro',
   'Diversos',
 ] as const;
 
