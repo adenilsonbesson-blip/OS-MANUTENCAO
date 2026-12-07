@@ -10,7 +10,7 @@ import type {
 } from '../types';
 
 const DEFAULT_API_URL =
-  'https://script.google.com/macros/s/AKfycbx_rmTpLjiYaKTEd0oszErYQKOOHIN6o7bJhFC4wm3iJdNswMPuXzSaPwnu0aDbbUig/exec';
+  'https://script.google.com/macros/s/AKfycbyRR3a10hFi01rpQ5EGLsvfY5vR_-aoLlJq5q2DMepJxiEN2dc11sQy_NQXPj12eOAn/exec';
 
 export const API_URL: string =
   (import.meta.env.VITE_API_URL && String(import.meta.env.VITE_API_URL).trim()) ||
