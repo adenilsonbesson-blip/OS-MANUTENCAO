@@ -60,7 +60,7 @@ export function LoginView({ onLogin, darkMode, onToggleDarkMode }: LoginViewProp
           </span>
         </div>
 
-        <div className="relative z-10 max-w-xl">
+        <div className="relative z-10 max-w-xl my-auto py-12">
           <p className="text-sm font-medium text-blue-300 mb-4">
             Gestão operacional de ordens de serviço
           </p>
@@ -74,34 +74,9 @@ export function LoginView({ onLogin, darkMode, onToggleDarkMode }: LoginViewProp
             Abra chamados por bloco, acompanhe prazos de execução com alertas sonoros em tempo real
             e mantenha todo o histórico integrado à planilha do condomínio.
           </p>
-
-          <div className="mt-12 pt-8 border-t border-white/10 grid grid-cols-3 gap-6">
-            <div>
-              <p className="font-mono tabular-nums text-2xl font-semibold text-white">5</p>
-              <p className="mt-1 text-xs text-slate-400">Blocos integrados</p>
-            </div>
-            <div>
-              <p className="font-mono tabular-nums text-2xl font-semibold text-white">3</p>
-              <p className="mt-1 text-xs text-slate-400">Perfis de acesso</p>
-            </div>
-            <div>
-              <p className="font-mono tabular-nums text-2xl font-semibold text-white">5s</p>
-              <p className="mt-1 text-xs text-slate-400">Sincronização ativa</p>
-            </div>
-          </div>
         </div>
 
-        <div className="relative z-10 flex items-center gap-3 text-xs text-slate-400">
-          <span>Guarapari</span>
-          <span aria-hidden="true">·</span>
-          <span>Parati</span>
-          <span aria-hidden="true">·</span>
-          <span>Camboriú</span>
-          <span aria-hidden="true">·</span>
-          <span>Araruama</span>
-          <span aria-hidden="true">·</span>
-          <span>Central</span>
-        </div>
+        <div className="relative z-10" aria-hidden="true" />
       </aside>
 
       {/* Painel de formulário à direita */}
